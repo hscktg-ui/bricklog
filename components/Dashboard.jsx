@@ -16,6 +16,7 @@ import PricingModal from "@/components/billing/PricingModal";
 import { BrandWorkspaceProvider, useBrandWorkspace } from "@/context/BrandWorkspaceContext";
 import BrandWorkspaceGate from "@/components/BrandWorkspaceGate";
 import Header from "@/components/Header";
+import useBriclogCopyPilot from "@/components/useBriclogCopyPilot";
 import ChannelWelcomeScreen from "@/components/ChannelWelcomeScreen";
 import {
   completeChannelOnboarding,
@@ -264,8 +265,11 @@ export default function Dashboard({
     try {
       await navigator.clipboard.writeText(text);
       showToast(message || "클립보드에 복사되었습니다.", "success");
-    } catch {
+      return "ok";
+    } catch (error) {
       showToast("복사에 실패했습니다.", "error");
+      if (!navigator.clipboard?.writeText) return "clipboard_unsupported";
+      return error?.name === "NotAllowedError" ? "clipboard_denied" : "unexpected";
     }
   };
 
@@ -473,6 +477,7 @@ function DashboardLayout({
     blogContent,
     placeContent,
     instagramContent,
+    memoryContentIds,
     loadMemoryContentIntoWorkspace,
   } = useContentPipeline();
   const {
@@ -484,6 +489,11 @@ function DashboardLayout({
     brandWorkspaceGateOpen,
     startBlankBrandSession,
   } = useBrandWorkspace();
+  const copyPilot = useBriclogCopyPilot({
+    uid: user.id, brand: activeBrandId, demo: demoMode, ids: memoryContentIds,
+    contents: { blog: blogContent, place: placeContent, instagram: instagramContent },
+    copy: handleCopy,
+  });
   const [confirmFreshStart, setConfirmFreshStart] = useState(false);
   const [freshStartBusy, setFreshStartBusy] = useState(false);
   const [userPrefs, setUserPrefs] = useState(DEFAULT_USER_PREFERENCES);
@@ -840,7 +850,7 @@ function DashboardLayout({
             "info"
           )
         }
-        onLogout={handleLogout}
+        onLogout={() => { copyPilot.stop(); return handleLogout(); }}
         showAdminLink={!demoMode && isProfileAdmin(profile)}
         demoMode={demoMode}
         primaryChannel={userPrefs.primaryChannel}
@@ -874,7 +884,7 @@ function DashboardLayout({
           billingFreeLaunch={billingFreeLaunch}
           onPlanChange={() => setPricingOpen(true)}
           onOpenProfile={onRequestProfileSetup}
-          onLogout={handleLogout}
+          onLogout={() => { copyPilot.stop(); return handleLogout(); }}
         />
 
         {showProfileSetupBanner && (
@@ -910,6 +920,7 @@ function DashboardLayout({
           <WorkspaceRhythmTabs active={rhythmTab} onChange={setRhythmTab} />
         ) : null}
 
+        {copyPilot.panel}
         <WorkspaceIdleHint active={idleHintActive} />
 
         <main
@@ -976,7 +987,7 @@ function DashboardLayout({
           ) : activeMenu === "blog" ? (
             <BlogEditor
               onNavigate={navigate}
-              onCopy={(t) => handleCopy(t, "전체 콘텐츠가 복사되었습니다.")}
+              onCopy={(t) => copyPilot.copyChannel(t, "blog")}
               userId={user.id}
               brandId={activeBrandId}
               onPlanChange={() => setPricingOpen(true)}
@@ -1001,14 +1012,14 @@ function DashboardLayout({
           ) : activeMenu === "place" ? (
             <PlaceGenerator
               onGoBlog={goBlog}
-              onCopy={(t) => handleCopy(t, "전체 콘텐츠가 복사되었습니다.")}
+              onCopy={(t) => copyPilot.copyChannel(t, "place")}
               userId={user.id}
               brandId={activeBrandId}
             />
           ) : activeMenu === "insta" ? (
             <InstagramGenerator
               onGoBlog={goBlog}
-              onCopy={(t) => handleCopy(t, "전체 콘텐츠가 복사되었습니다.")}
+              onCopy={(t) => copyPilot.copyChannel(t, "instagram")}
               userId={user.id}
               brandId={activeBrandId}
             />
