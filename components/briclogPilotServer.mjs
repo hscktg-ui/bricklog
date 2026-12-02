@@ -46,7 +46,7 @@ export async function handlePost(req,services) {
     if (who && !(await services.claim('check',who,{grant:a.grant||valid.grant}))?.valid) return answer(403,'ineligible');
     if (req.signal.aborted) return answer(409,'aborted');
     if(!await services.send(batch))return answer(503,'unconfirmed');
-    return answer(200,'accepted',a.op==='allow'?{grant:valid.grant}:{});
+    return answer(200,'accepted',a.op==='allow'?{grant:valid.grant,sector:valid.sector}:{});
   } catch {return answer(503,'unconfirmed');}
 }
 

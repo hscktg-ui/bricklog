@@ -78,3 +78,33 @@ test('HTTP 200 without results is not success; 402 and thrown errors never leak'
    assert(!response.ok);assert(!(await response.text()).includes('sentinel'));
  }
 });
+
+test('preview, local fallback and withheld revisions cannot be store copies', async()=>{
+ const {canMeasureCopy} = await import("./briclogPilotCore.mjs");
+ assert(canMeasureCopy({_meta:{publishReady:true}}));
+ for (const props of [{preview:true},{isPreview:true},{deliveryPreview:true},{draftFallback:true},
+     {sample:true},{publishReady:false},{outputWithheld:true},{placeholderWithheld:true},
+     {generationMode:'local_guide_preview'},{localGuidePreview:true}]) {
+   assert(!canMeasureCopy(props));
+   assert(!canMeasureCopy({_meta:props}));
+ }
+});
+test('after a successful copy suggest a different material without making an event',async()=>{
+ const {nextTopicHint,TOPICS} = await import("./briclogPilotCore.mjs");
+ for (const sector of ['flower','furniture','other']) {
+  for(const [topic,label] of Object.entries(TOPICS)){
+    const text = nextTopicHint(topic,sector);
+    if(topic==='other') assert(text.includes('자동 판정하지 않습니다'));
+    else {assert(!text.includes(label)); assert(text.includes('같은 브랜드'));}
+  }
+ }
+ assert(nextTopicHint('buy_guide','flower').includes(TOPICS.flower_care));
+ assert(nextTopicHint('event_notice','furniture').includes(TOPICS.visit_guide));
+});
+test('allow returns only the selected sector and a short-lived grant after acceptance',async()=>{
+ const data={self:a.self,platform:a.platform,op:"allow",agreement:"pilot_us_202612_r1"};
+ const res=await handlePost(req(data),mock());
+ assert.deepEqual(await res.json(),{state:'accepted',sector:r.sector,grant:r.grant});
+ const no=await handlePost(req(data),mock({claim:async()=>null}));
+ assert(!(await no.text()).includes(r.sector));
+});

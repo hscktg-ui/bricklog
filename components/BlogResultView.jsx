@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { isLaunchPublishFirstMode } from "@/lib/config/launchPublishFlags";
 import { trackContentEvent } from "@/lib/feedback/trackEvent";
 import { RESULT_VIEW, RETRY } from "@/lib/product/craft";
@@ -95,29 +95,31 @@ export default function BlogResultView({
     blog?._meta?.generatedAt ||
     blog?._meta?.savedAt ||
     blog?.representativeTitle;
-  const [contentRevealed, setContentRevealed] = useState(true);
-
-  useEffect(() => {
-    setToneRequestDraft(blogInput?.toneRequest || "");
-  }, [blogInput?.toneRequest, blogRevealKey]);
-
-  useEffect(() => {
-    if (!blog) {
-      setContentRevealed(false);
-      return undefined;
+  const contentRevealed = Boolean(blog);
+  const [publishedMarked, setPublishedMarked] = useState(false);
+  const tone = blogInput?.toneRequest || "";
+  const [source, setSource] = useState({
+    blog, blogRevealKey, simpleMode, tone, userId, brandId, contentItemId,
+  });
+  const ownerChanged = source.userId !== userId || source.brandId !== brandId;
+  const change = source.blog !== blog || source.blogRevealKey !== blogRevealKey;
+  const resetDraft = change || ownerChanged || source.simpleMode !== simpleMode;
+  const resetTone = ownerChanged || source.tone !== tone || source.blogRevealKey !== blogRevealKey;
+  if (resetDraft || resetTone || source.contentItemId !== contentItemId) {
+    setSource({blog, blogRevealKey, simpleMode, tone, userId, brandId, contentItemId});
+    if (resetDraft) {
+      setDraft(blog);
+      setSavedFlash(false);
+      setExpertOpen(false);
+      setShowSubheadings(blog?._meta?.includeSubheadings !== false);
+      if (change) setSectionsOpen(true);
     }
-    setContentRevealed(true);
-    setSectionsOpen(true);
-    onResultDisplayed?.();
-    return undefined;
-  }, [blogRevealKey, blog, onResultDisplayed]);
-
+    if (resetTone) setToneRequestDraft(tone);
+    if (ownerChanged || source.contentItemId !== contentItemId) setPublishedMarked(false);
+  }
   useEffect(() => {
-    setDraft(blog);
-    setSavedFlash(false);
-    setExpertOpen(false);
-    setShowSubheadings(blog?._meta?.includeSubheadings !== false);
-  }, [blog, simpleMode]);
+    if (blog) onResultDisplayed?.();
+  }, [blogRevealKey, blog, onResultDisplayed]);
 
   const showExpertPanels = isStudio && expertOpen;
 
@@ -132,6 +134,40 @@ export default function BlogResultView({
     setToneRequestDraft(value);
     onToneRequestChange?.(value);
   };
+
+  const localPreview = Boolean(draft?.localGuidePreview || draft?._meta?.localGuidePreview);
+  useEffect(() => {
+    if (!contentRevealed || localPreview || !userId || !contentItemId) return undefined;
+    const dwell = { started: Date.now(), sent: 0 };
+
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - dwell.started) / 1000);
+      if (elapsed - dwell.sent < 30) return;
+      dwell.sent = elapsed;
+      void trackContentEvent({
+        eventType: "dwell",
+        brandId,
+        contentItemId,
+        channel: "blog",
+        meta: { dwell_seconds: elapsed },
+      });
+    };
+
+    const id = setInterval(tick, 15_000);
+    return () => {
+      clearInterval(id);
+      const elapsed = Math.floor((Date.now() - dwell.started) / 1000);
+      if (elapsed > dwell.sent + 5) {
+        void trackContentEvent({
+          eventType: "dwell",
+          brandId,
+          contentItemId,
+          channel: "blog",
+          meta: { dwell_seconds: elapsed, final: true },
+        });
+      }
+    };
+  }, [contentRevealed, localPreview, blogRevealKey, userId, contentItemId, brandId]);
 
   if (!draft) return null;
 
@@ -217,7 +253,9 @@ export default function BlogResultView({
 
   const versionContentId = `blog-${brandId || "x"}-${draft.representativeTitle || "draft"}`;
   const feedbackRound = draft._meta?.rewriteCount || 0;
-  const publishReadiness = resolvePublishReadiness(draft);
+  const publishReadiness = localPreview
+    ? {status:"draft",label:"예시 초안",hint:"매장 정보 확인 필요"}
+    : resolvePublishReadiness(draft);
   const blogTitle = String(
     draft.representativeTitle || draft.title || ""
   ).trim();
@@ -246,9 +284,6 @@ export default function BlogResultView({
       : "전체 복사하기";
   const goPlan =
     typeof onNavigate === "function" ? () => onNavigate("plan") : null;
-  const dwellRef = useRef({ started: Date.now(), sent: 0 });
-  const [publishedMarked, setPublishedMarked] = useState(false);
-
   const markPublished = () => {
     if (!userId || !contentItemId || publishedMarked) return;
     setPublishedMarked(true);
@@ -260,39 +295,6 @@ export default function BlogResultView({
       meta: { published_marked: true },
     });
   };
-
-  useEffect(() => {
-    dwellRef.current = { started: Date.now(), sent: 0 };
-    if (!userId || !contentItemId) return undefined;
-
-    const tick = () => {
-      const elapsed = Math.floor((Date.now() - dwellRef.current.started) / 1000);
-      if (elapsed - dwellRef.current.sent < 30) return;
-      dwellRef.current.sent = elapsed;
-      void trackContentEvent({
-        eventType: "dwell",
-        brandId,
-        contentItemId,
-        channel: "blog",
-        meta: { dwell_seconds: elapsed },
-      });
-    };
-
-    const id = setInterval(tick, 15_000);
-    return () => {
-      clearInterval(id);
-      const elapsed = Math.floor((Date.now() - dwellRef.current.started) / 1000);
-      if (elapsed > dwellRef.current.sent + 5) {
-        void trackContentEvent({
-          eventType: "dwell",
-          brandId,
-          contentItemId,
-          channel: "blog",
-          meta: { dwell_seconds: elapsed, final: true },
-        });
-      }
-    };
-  }, [blogRevealKey, userId, contentItemId, brandId]);
 
   const handleFeedbackReflect = async ({
     reaction,
@@ -339,6 +341,12 @@ export default function BlogResultView({
         contentRevealed ? "opacity-100" : "opacity-0"
       }`}
     >
+      {localPreview && (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+          매장 정보를 검증한 AI 원고를 받지 못해 업종별 예시 초안을 보여드립니다.
+          실제 판매·예약 조건을 확인하고 다시 생성해 주세요. 이 예시는 매장 글 복사 실적에서 제외됩니다.
+        </p>
+      )}
       {showCompliance && (
         <div className="rounded-xl border border-[#FFE0B2] bg-[#FFF8E6] px-4 py-3 text-[12px] leading-relaxed text-[#4E5968]">
           <p className="font-semibold text-[#191F28]">⚖️ {complianceBanner}</p>
@@ -424,7 +432,7 @@ export default function BlogResultView({
       {!mobileSimple ? (
         <p className={VISION_EYEBROW}>{RESULT_VIEW.sectionLabel}</p>
       ) : null}
-      {!isBriefOnly ? (
+      {!isBriefOnly && !localPreview ? (
         <DeliveryTrustBadge pack={draft} channel="blog" className="mb-3" compact={mobileSimple} />
       ) : null}
       {!isBriefOnly && draft._meta?.deliveryValueExposure ? (
@@ -465,12 +473,12 @@ export default function BlogResultView({
             : "neutral"
         }
         metaLine={copyMetaLine}
-        hint={copyHintLine}
+        hint={localPreview ? "게시 전에 매장 정보와 조건을 확인하세요." : copyHintLine}
         actions={
           <>
             <FullCopyButton
               text={copyText}
-              label={copyButtonLabel}
+              label={localPreview ? "예시 초안 복사" : copyButtonLabel}
               onCopy={() => onCopy?.(copyText)}
             />
             {!isBriefOnly && goPlan ? (
@@ -478,7 +486,7 @@ export default function BlogResultView({
                 운영 계획 보기
               </ResultCopyGhostButton>
             ) : null}
-            {!isBriefOnly && userId && contentItemId ? (
+            {!isBriefOnly && !localPreview && userId && contentItemId ? (
               <ResultCopyGhostButton
                 onClick={markPublished}
                 disabled={publishedMarked}
@@ -710,7 +718,7 @@ export default function BlogResultView({
             {!meetsMin &&
               ` · 권장 ${lengthTier.target.toLocaleString()}자 (${lengthTier.min.toLocaleString()}자+)`}
           </div>
-          {showQualityBadge && typeof qualityScore === "number" && (
+          {!localPreview && showQualityBadge && typeof qualityScore === "number" && (
             <div
               className={`rounded-xl px-3 py-2 text-[11px] font-semibold ${
                 draftQualityReady

@@ -4,7 +4,7 @@ import { getAccessToken } from "@/lib/api/clientAuth";
 import { formatPlaceForCopy, formatInstaForCopy } from "@/lib/contentFormat";
 import { formatBlogFullCopy } from "@/utils/copyFormatter";
 import { packFullContent } from "@/lib/memory/contentStore";
-import { TOPICS, isId, isAllowed, copiedChannel } from "./briclogPilotCore.mjs";
+import { TOPICS, isId, isAllowed, copiedChannel, canMeasureCopy, nextTopicHint } from "./briclogPilotCore.mjs";
 
 const restricted = () => navigator.doNotTrack==="1" || navigator.globalPrivacyControl===true;
 const optedRoute = () => new URLSearchParams(location.search).get("pilot")==="1" && !restricted();
@@ -34,8 +34,7 @@ const pilot=(a,valid)=>api("/api/briclog-pilot",a,valid);
 function fieldsFor(channel,content,id) {
   if (!content || !isId(id) || typeof content !== "object") return null;
   const m=content._meta;
-  if(m?.preview || m?.isPreview || m?.demoMode || m?.outputWithheld || m?.sample ||
-     content.isPreview || content.sample) return null;
+  if(!canMeasureCopy(content)) return null;
   const pack=packFullContent(channel,content)?.trim();
   if(!pack) return null;
   const formatted = channel==="place" ? formatPlaceForCopy(content)
@@ -82,6 +81,7 @@ export default function useBriclogCopyPilot({uid, brand, demo, contents, ids, co
       if(!valid(g)) return;
       if(!isId(res.grant)) throw new Error("unconfirmed");
       g.grant=res.grant;
+      g.sector=res.sector;
       setActive(true);setMessage("실제 매장 글만 선택하세요. 같은 글의 소재는 바꿀 수 없습니다.");
     } catch {
       if(ref.current===g){
@@ -111,12 +111,15 @@ export default function useBriclogCopyPilot({uid, brand, demo, contents, ids, co
       // Compare with the existing product record inside this browser. No copy text or hash in analytics.
       const {item}=await api("/api/memory/content/"+x.id,null,same);
       if(!item || item.user_id!==uid || item.brand_id!==brand || item.channel!==channel ||
+         (item.prompt_input?.structured_content && !canMeasureCopy(item.prompt_input.structured_content)) ||
          item.full_content?.trim()!==x.pack) throw new Error("revision");
       const r=await pilot({op:"copy",self:uid,grant:g.grant,item:x.id,brand,topic,
         attempt:crypto.randomUUID(),rev:item.updated_at,channel,result,platform:platform()},same);
       if(!same() || r.state!=="accepted")return;
       g.last=Date.now();
-      setMessage(result==="ok"?"매장 글 복사 신호 접수. 실제 게시 여부는 별도로 확인합니다.":"복사 실패 신호만 접수했습니다.");
+      setMessage(result==="ok"
+        ? "매장 글 복사 신호 접수. 실제 게시 여부는 별도로 확인합니다. "+nextTopicHint(topic,g.sector)
+        : "복사 실패 신호만 접수했습니다.");
     })().catch(()=>{
       if(valid(g)) setMessage("측정 미확인. 저장된 전체 글, 브랜드와 소재를 확인하세요.");
     }).finally(()=>{g.busy=false;});

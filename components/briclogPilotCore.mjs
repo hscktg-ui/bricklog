@@ -5,6 +5,23 @@ export const TOPICS = Object.freeze({
   buy_guide: '구매 방법', flower_care: '생화 관리·보관', event_notice: '행사 안내',
   visit_guide: '방문·체험 안내', other: '그 외 소재',
 });
+
+// Check both the live object and any stored structured snapshot. Guidance
+// stays local: no hint impression, topic assignment or user action is inferred.
+export function canMeasureCopy(content) {
+  if (!content || typeof content !== 'object' || Array.isArray(content)) return false;
+  return [content, content._meta].every(x => !x ||
+    !(x.preview || x.isPreview || x.deliveryPreview || x.localGuidePreview || x.sample || x.demoMode ||
+      x.outputWithheld || x.placeholderWithheld || x.draftFallback || x.publishReady===false ||
+      x.generationMode==='local_guide_preview'));
+}
+export function nextTopicHint(topic, sector) {
+  if (topic==='other') return '그 외 소재는 재사용 여부를 자동 판정하지 않습니다.';
+  const next = sector==='flower'
+    ? (topic==='flower_care' ? 'buy_guide' : 'flower_care')
+    : (topic==='visit_guide' ? 'buy_guide' : 'visit_guide');
+  return '첫 복사 후 7일 안에 같은 브랜드로 새 글을 써보세요. 다음 소재로 ‘'+TOPICS[next]+'’를 추천합니다. 새 글을 복사하기 전에 소재를 선택하세요.';
+}
 export function isId(s) { return typeof s === 'string' && s.length === 36 && uuid.test(s); }
 export function isAllowed(a) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) return false;
@@ -43,7 +60,7 @@ export function buildBatch(a,row,now=Date.now()) {
   if (!qa && (row.actor===a.self || row.visit===a.self)) return [];
   const common={app:'briclog',schema_version:'1',env:'prod',audience:qa?'qa':'pilot_2612',
     visit_key:row.visit,first_entry:qa?'other':'editor',source:qa?'unknown':'invited',
-    platform:qa?'other':a.platform, sector:row.sector,release:'r001',$geoip_disable:true};
+    platform:qa?'other':a.platform, sector:row.sector,release:'r002',$geoip_disable:true};
   const packet=(event,props)=>({event,uuid:v7(now),distinct_id:row.actor,timestamp:new Date(now).toISOString(),
       options:{process_person_profile:false,disable_skew_correction:true},properties:{...common,...props}});
   if (a.op==='allow') return isId(row.grant) ? [packet('bl_entered',{entry:'editor'})] : [];
