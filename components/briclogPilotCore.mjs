@@ -23,6 +23,15 @@ export function nextTopicHint(topic, sector) {
   return '첫 복사 후 7일 안에 같은 브랜드로 새 글을 써보세요. 다음 소재로 ‘'+TOPICS[next]+'’를 추천합니다. 새 글을 복사하기 전에 소재를 선택하세요.';
 }
 export function isId(s) { return typeof s === 'string' && s.length === 36 && uuid.test(s); }
+// A roster lookup label, never a credential or an event property. The operator
+// matches it against one verified owner/brand pair in the private database.
+export async function storeReference(uid, brand) {
+  if (!isId(uid) || !isId(brand)) return null;
+  const bytes=new TextEncoder().encode('briclog:pilot_2612:'+uid+':'+brand);
+  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const hex=Array.from(digest.slice(0,6),b=>b.toString(16).padStart(2,'0')).join('');
+  return hex.toUpperCase().match(/.{4}/g).join('-');
+}
 export function isAllowed(a) {
   if (!a || typeof a !== 'object' || Array.isArray(a)) return false;
   const shape = {
@@ -60,7 +69,7 @@ export function buildBatch(a,row,now=Date.now()) {
   if (!qa && (row.actor===a.self || row.visit===a.self)) return [];
   const common={app:'briclog',schema_version:'1',env:'prod',audience:qa?'qa':'pilot_2612',
     visit_key:row.visit,first_entry:qa?'other':'editor',source:qa?'unknown':'invited',
-    platform:qa?'other':a.platform, sector:row.sector,release:'r002',$geoip_disable:true};
+    platform:qa?'other':a.platform, sector:row.sector,release:'r003',$geoip_disable:true};
   const packet=(event,props)=>({event,uuid:v7(now),distinct_id:row.actor,timestamp:new Date(now).toISOString(),
       options:{process_person_profile:false,disable_skew_correction:true},properties:{...common,...props}});
   if (a.op==='allow') return isId(row.grant) ? [packet('bl_entered',{entry:'editor'})] : [];

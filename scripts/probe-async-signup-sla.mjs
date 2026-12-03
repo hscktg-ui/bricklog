@@ -5,8 +5,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { applyE2eTestCredentialsToEnv } from "../lib/qa/e2eTestCredentials.js";
-import { getE2eBearerToken } from "./lib/e2eAuth.js";
+import { probeLogin } from "./lib/asyncProbeAuth.mjs";
 import { applyV2AxisResearch } from "../lib/content/applyV2AxisResearch.js";
 import { mergeWorkspaceBrandIntoInput } from "../lib/workspace/brandFormSync.js";
 import { slimBlogApiPayload } from "../lib/generation/slimBlogApiPayload.js";
@@ -47,15 +46,16 @@ try {
 } catch {
   /* ignore */
 }
-applyE2eTestCredentialsToEnv(process.env);
+
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
 async function fetchJson(path, token, opts = {}) {
+  if (!path.startsWith("/api/content/")) throw new Error("unexpected_probe_path");
   const res = await fetch(`${BASE}${path}`, {
-    ...opts,
+    ...opts, redirect:"error",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
@@ -85,7 +85,7 @@ async function generateResearchAsync(fv, token) {
   return body;
 }
 
-const auth = await getE2eBearerToken();
+const auth = await probeLogin({ ...process.env, BASE_URL:BASE });
 if (!auth.ok) {
   console.error("auth fail", auth.reason);
   process.exit(1);
@@ -112,7 +112,7 @@ const axis = await applyV2AxisResearch({
   onStep: (s) => process.stdout.write(`  ${s}\n`),
 });
 if (!axis.ok) {
-  console.error("research fail", axis.userMessage);
+  console.error("research_failed");
   process.exit(1);
 }
 Object.assign(input, axis.input);
@@ -124,6 +124,7 @@ const { body: start } = await fetchJson("/api/content/blog/async/start", auth.to
   timeoutMs: 20_000,
 });
 const jobId = start.jobId;
+if (!jobId) { console.error("probe_not_started"); process.exit(1); }
 const pollUrl = start.pollUrl || `/api/content/blog/async/${jobId}`;
 const runUrl = start.runUrl || `/api/content/blog/async/${jobId}/run`;
 
@@ -135,7 +136,7 @@ function fireRun(runUrl, token) {
   }).catch(() => null);
 }
 
-console.log(`  jobId=${jobId}`);
+console.log("  probe_started");
 
 fireRun(runUrl, auth.token);
 
@@ -156,22 +157,22 @@ while (Date.now() < deadline) {
 }
 
 const ms = Date.now() - t0;
-const ok = Boolean(snap?.blogContent?.sections?.length && !snap?.withheld);
+const pack = snap?.blogContent;
+const ok = Boolean(pack?.sections?.length && !snap?.withheld && !pack.isPreview &&
+  !pack._meta?.deliveryPreview && !pack._meta?.draftFallback && pack._meta?.publishReady !== false);
 const report = {
   at: new Date().toISOString(),
   base: BASE,
-  jobId,
   ms,
   slaOk: ms <= SLA_MS,
   pollDeadlineMs: POLL_DEADLINE,
   status: snap?.status,
   mode: snap?.mode,
   sections: snap?.blogContent?.sections?.length || 0,
-  pass: ok,
-  userMessage: snap?.userMessage || null,
+  pass: ok && ms <= SLA_MS,
 };
 
 writeFileSync(join(OUT_DIR, "latest.json"), JSON.stringify(report, null, 2), "utf8");
 
 console.log(JSON.stringify(report, null, 2));
-process.exit(ok ? 0 : 1);
+process.exit(report.pass ? 0 : 1);

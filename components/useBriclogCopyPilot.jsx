@@ -4,7 +4,7 @@ import { getAccessToken } from "@/lib/api/clientAuth";
 import { formatPlaceForCopy, formatInstaForCopy } from "@/lib/contentFormat";
 import { formatBlogFullCopy } from "@/utils/copyFormatter";
 import { packFullContent } from "@/lib/memory/contentStore";
-import { TOPICS, isId, isAllowed, copiedChannel, canMeasureCopy, nextTopicHint } from "./briclogPilotCore.mjs";
+import { TOPICS, isId, isAllowed, copiedChannel, canMeasureCopy, nextTopicHint, storeReference } from "./briclogPilotCore.mjs";
 
 const restricted = () => navigator.doNotTrack==="1" || navigator.globalPrivacyControl===true;
 const optedRoute = () => new URLSearchParams(location.search).get("pilot")==="1" && !restricted();
@@ -30,6 +30,25 @@ async function api(path, data, valid) {
   return r.json();
 }
 const pilot=(a,valid)=>api("/api/briclog-pilot",a,valid);
+
+// Keyed by the current account + brand. Nothing is stored, sent or copied.
+function StoreReference({uid,brand}) {
+  const [label,setLabel]=useState('');
+  if (!isId(uid) || !isId(brand)) return <p>작업실에 내 매장을 추가하거나 저장한 브랜드를 선택하세요.</p>;
+  async function toggle() {
+    if (label) { setLabel(''); return; }
+    try { setLabel(await storeReference(uid,brand)); }
+    catch { setLabel('최신 브라우저에서 다시 열어 주세요.'); }
+  }
+  return <div className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-950">
+    <p className="font-semibold">처음 참여하시면 매장부터 확인해 주세요.</p>
+    <p className="mt-1 text-xs">지금 선택한 브랜드의 확인번호를 운영자에게만 보여 주세요. 번호를 열어도 등록이나 측정이 시작되지 않습니다.</p>
+    <button type="button" onClick={toggle} className="min-h-11 text-sm font-semibold underline underline-offset-4" aria-expanded={!!label}>
+      {label ? '확인번호 닫기' : '매장 확인번호 보기'}
+    </button>
+    {label && <output className="ph-no-capture block font-mono text-lg font-semibold" aria-label="내 매장 확인번호">{label}</output>}
+  </div>;
+}
 
 function fieldsFor(channel,content,id) {
   if (!content || !isId(id) || typeof content !== "object") return null;
@@ -126,17 +145,19 @@ export default function useBriclogCopyPilot({uid, brand, demo, contents, ids, co
     return done;
   }
   const panel=visible && !demo ? (
-    <aside aria-label="브릭로그 매장 실사용 확인" className="max-h-[25vh] shrink-0 overflow-y-auto border-y border-slate-200 bg-white px-4 py-2 text-sm text-slate-800">
+    <aside aria-label="브릭로그 매장 실사용 확인" className="max-h-[38dvh] shrink-0 overflow-y-auto border-y border-slate-200 bg-white px-4 py-2 text-sm text-slate-800">
       {active ? <div className="flex flex-wrap items-center gap-3">
         <label>매장 글 소재 <select className="rounded border p-1" value={topic} onChange={e=>setTopic(e.target.value)}>
           <option value="">선택 전에는 측정하지 않음</option>
           {Object.entries(TOPICS).map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
         <button type="button" className="underline" onClick={stop}>동의 철회</button>
-      </div> : <details>
-        <summary>등록 담당자 전용 · 첫 복사와 7일 재사용 측정</summary>
+      </div> : <details className="max-w-2xl">
+        <summary className="cursor-pointer py-2 font-semibold">매장 실사용 참여 · 확인번호와 측정 동의</summary>
+        <StoreReference key={uid+':'+brand} uid={uid} brand={brand} />
+        <p className="mt-3 font-semibold">운영자가 등록을 확인한 뒤 선택해 주세요.</p>
         <p className="my-2">선택 사항입니다. 동의하면 첫 복사와 7일 재사용 분석을 위해 동의 시점과 전체 복사 시점에 미국 PostHog, Inc. (privacy@posthog.com)로 가명 식별자, 시각, 업종, 기기 분류, 소재·채널·진입 경로 코드, 복사 성공·실패를 암호화해 보내고 최대 1년 보관합니다. 상호, 계정 정보, 원문, 화면 녹화는 보내지 않습니다. 아래 버튼을 누르지 않으면 전송되지 않으며 서비스 이용은 동일합니다. 동의 철회로 이후 측정을 중지하거나 <a className="underline" href="/privacy">브릭로그 개인정보 담당자</a>에게 삭제를 요청할 수 있습니다.</p>
-        <button className="rounded bg-slate-900 px-3 py-2 text-white" type="button" onClick={allow}>이번 방문의 측정과 미국 전송에 동의</button>
+        <button disabled={!isId(uid)||!isId(brand)} className="min-h-11 rounded-lg bg-slate-900 px-3 py-2 text-white disabled:opacity-50" type="button" onClick={allow}>이번 방문의 측정과 미국 전송에 동의</button>
       </details>}
       <p role="status" className="mt-1 text-xs">{message}</p>
     </aside>
