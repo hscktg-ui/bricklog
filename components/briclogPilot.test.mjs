@@ -108,3 +108,24 @@ test('allow returns only the selected sector and a short-lived grant after accep
  const no=await handlePost(req(data),mock({claim:async()=>null}));
  assert(!(await no.text()).includes(r.sector));
 });
+
+test('roster label is stable per selected store and independent of analytics',async()=>{
+  const {storeReference}=await import('./briclogPilotCore.mjs');
+  const owner="11111111-1111-4111-8111-111111111111",brand="22222222-2222-4222-8222-222222222222";
+  const ref=await storeReference(owner,brand);
+  assert.equal(ref,"E82E-F0E0-E38D");
+  assert.notEqual(await storeReference(id(),brand),ref);
+  assert.notEqual(await storeReference(owner,id()),ref);
+  assert.equal(await storeReference("guest",brand),null);
+  assert.equal(await storeReference(owner,""),null);
+  assert(!isAllowed({...a,ref}));
+  assert(!JSON.stringify(buildBatch(a,{...r,ref})).includes(ref));
+});
+test('participant guide does not echo requests or load trackers',async()=>{
+  const {GET}=await import('../app/pilot/route.js');
+  const res=GET(new Request("https://briclog.ai/pilot?sample=sentinel"));
+  const body=await res.text();
+  assert.equal(res.headers.get("Referrer-Policy"),"no-referrer");
+  assert.match(body,/pilot=1&amp;auth=login/);
+  assert.doesNotMatch(body,/<script|<iframe|<form|sentinel|https?:\/\//i);
+});
