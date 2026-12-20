@@ -8,13 +8,17 @@ import PublicBrandTestSection from "@/components/landing/public-test/PublicBrand
 import LandingFaqSection from "@/components/landing/LandingFaqSection";
 import {
   LANDING_PRIMARY_CTA,
-  LANDING_PRIMARY_SUB,
-  LANDING_SECONDARY_CTA,
 } from "@/lib/brand/copy";
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
 import { TREND_CATEGORY_LABELS, TREND_CATEGORY_ORDER } from "@/lib/trends/seedCatalog";
+
+const READY_SAMPLES = [
+  { channel: "네이버 블로그", body: "이번 주말, 딸기 케이크 한 조각\n\n딸기를 얹고 크림은 가볍게 올렸습니다. 천천히 쉬고 싶은 오후라면 따뜻한 커피와 함께 드셔 보세요. 주말에 여유롭게 들르실 분께 추천합니다." },
+  { channel: "플레이스", body: "이번 주말 딸기 케이크를 준비합니다. 방문 전에는 매장에 남은 수량을 확인해 주세요." },
+  { channel: "인스타", body: "이번 주말엔 딸기 한 조각. 가벼운 크림에 딸기를 올렸어요. 따뜻한 커피와 함께 쉬어 가세요." },
+];
 
 function matchesTrend(item, query) {
   const q = query.trim().toLowerCase();
@@ -156,6 +160,23 @@ export default function TrendLandingPage({
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [catalogState, setCatalogState] = useState(trendCatalog);
+  const [sampleIndex, setSampleIndex] = useState(0);
+  const [copyStatus, setCopyStatus] = useState(null);
+  const visibleCopyStatus = copyStatus?.index === sampleIndex
+    ? copyStatus.message
+    : "";
+
+  async function copyReadySample() {
+    // A prewritten example is not an activated customer's first generated copy.
+    // It deliberately does not touch account, trial quota, analytics, or app state.
+    const index = sampleIndex;
+    try {
+      await navigator.clipboard.writeText(READY_SAMPLES[index].body);
+      setCopyStatus({ index, message: "예시 문장을 복사했습니다." });
+    } catch {
+      setCopyStatus({ index, message: "자동 복사가 되지 않았습니다. 예시 문장을 선택해 복사해 주세요." });
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -301,48 +322,56 @@ export default function TrendLandingPage({
       </header>
 
       <main id="landing-main">
-        <section id="landing-hero" className="px-4 pb-12 pt-14 md:px-6 md:pb-16 md:pt-20">
-          <div className="mx-auto max-w-5xl">
-            <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">브랜드 콘텐츠 AI</p>
-            <h1 className="mt-4 break-keep text-[clamp(2.1rem,5vw,3.5rem)] leading-[1.14] text-[#111111]">
-              <span className="block font-semibold">브랜드의 생각을,</span>
-              <span className="block font-normal text-[#2C3531]">콘텐츠로.</span>
-            </h1>
-            <p className="mt-5 max-w-2xl break-keep text-[16px] leading-[1.75] text-[#5F6B66] md:text-[18px]">
-              브랜드명·지역·주제만 넣으면 네이버 블로그·스마트플레이스·인스타 초안이 한 흐름으로
-              나옵니다. 조사·검수 뒤 복사해 게시하고, 가입하면 작업실에서 이어갑니다.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => scrollTo("public-brand-test")}
+        <section id="landing-hero" className="px-4 pb-12 pt-12 md:px-6 md:pb-16 md:pt-16">
+          <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
+            <div>
+              <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">BRICLOG · 브랜드 콘텐츠 AI</p>
+              <h1 className="mt-4 break-keep text-[clamp(2.05rem,5vw,3.5rem)] leading-[1.14] text-[#111111]">
+                <span className="block font-semibold">한 가지 매장 소식,</span>
+                <span className="block font-normal text-[#2C3531]">세 채널의 글로.</span>
+              </h1>
+              <p className="mt-5 max-w-xl break-keep text-[16px] leading-[1.75] text-[#5F6B66] md:text-[18px]">
+                브랜드명·지역·주제를 넣어 네이버 블로그, 스마트플레이스, 인스타그램 초안을 미리 보세요.
+                내 브랜드의 전체 초안은 가입 후 작업실에서 확인하고 복사할 수 있습니다.
+              </p>
+              <a
+                href="#public-brand-test"
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollTo("public-brand-test");
+                }}
                 data-briclog-cta="start"
-                className="inline-flex min-h-[48px] items-center rounded-full bg-[#03C75A] px-5 text-[14px] font-semibold text-white hover:brightness-105"
+                className="mt-6 inline-flex min-h-[48px] items-center rounded-full bg-[#03C75A] px-5 text-[14px] font-semibold text-[#111111] hover:brightness-105"
               >
-                {LANDING_PRIMARY_CTA}
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollTo("trend-list")}
-                className="inline-flex min-h-[48px] items-center rounded-full border border-[#DCE3DF] bg-white px-5 text-[14px] font-semibold text-[#111111] hover:border-[#111111]"
-              >
-                {LANDING_SECONDARY_CTA}
-              </button>
+                내 브랜드로 초안 미리보기
+              </a>
             </div>
-            <p className="mt-4 text-[13px] leading-[1.7] text-[#5F6B66]">{LANDING_PRIMARY_SUB}</p>
-
-            <div className="mt-10 grid gap-3 sm:grid-cols-3">
-              {[
-                { title: "이야기", desc: "네이버 블로그 장문 초안" },
-                { title: "플레이스", desc: "스마트플레이스 공지 톤" },
-                { title: "인스타", desc: "캡션·장면 리듬" },
-              ].map((item) => (
-                <div key={item.title} className="rounded-[20px] border border-[#E7ECE8] bg-white px-4 py-4">
-                  <p className="text-[15px] font-semibold text-[#111111]">{item.title}</p>
-                  <p className="mt-1 text-[13px] leading-[1.6] text-[#5F6B66]">{item.desc}</p>
-                </div>
-              ))}
-            </div>
+            <article aria-labelledby="briclog-ready-sample-title" className="min-w-0 rounded-[24px] border border-[#E7ECE8] bg-white p-5 shadow-[0_12px_40px_rgba(17,17,17,0.05)] sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12px] font-semibold text-[#0F6B3A]">가입 없이 체험</p>
+                <p className="text-[12px] text-[#5F6B66]">미리 작성한 예시 · 실제 매장 정보 아님</p>
+              </div>
+              <h2 id="briclog-ready-sample-title" className="mt-3 text-[17px] font-semibold text-[#111111]">예시 주제: 이번 주말 딸기 케이크</h2>
+              <div role="group" aria-label="샘플 채널" className="mt-4 flex flex-wrap gap-2">
+                {READY_SAMPLES.map((item, index) => (
+                  <button key={item.channel} type="button" aria-pressed={sampleIndex === index} onClick={() => setSampleIndex(index)}
+                    className={sampleIndex === index
+                      ? "min-h-[44px] rounded-full border border-[#111111] bg-[#111111] px-3.5 text-[13px] font-semibold text-white"
+                      : "min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-3.5 text-[13px] font-semibold text-[#4F5A56] hover:border-[#111111]"}>
+                    {item.channel}
+                  </button>
+                ))}
+              </div>
+              <label className="sr-only" htmlFor="briclog-ready-sample">선택한 채널의 복사할 예시 문장</label>
+              <textarea id="briclog-ready-sample" readOnly value={READY_SAMPLES[sampleIndex].body} rows={5}
+                className="mt-3 block w-full resize-y rounded-[16px] border border-[#E7ECE8] bg-[#FAFCFB] p-3.5 text-[15px] leading-[1.65] text-[#2C3531] focus:outline-2 focus:outline-offset-2 focus:outline-[#087B42]" />
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                <button type="button" onClick={() => void copyReadySample()} className="min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111] hover:border-[#111111]">
+                  예시 문장 복사
+                </button>
+                <p role="status" className="text-[13px] text-[#4F5A56]">{visibleCopyStatus}</p>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -401,6 +430,8 @@ export default function TrendLandingPage({
             </div>
           </div>
         </section>
+
+        <LandingFaqSection />
 
         <section id="trend-search" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
           <div className="mx-auto max-w-5xl">
@@ -682,8 +713,6 @@ export default function TrendLandingPage({
             </div>
           </div>
         </section>
-
-        <LandingFaqSection />
 
         <section className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
           <div className="mx-auto grid max-w-6xl gap-9 md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-14">
