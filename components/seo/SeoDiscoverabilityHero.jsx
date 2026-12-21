@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  BRAND_LATEST_UPDATE,
   BRAND_META_DESCRIPTION,
   BRAND_META_DESCRIPTION_EN,
   BRAND_META_TITLE_KO,
@@ -22,7 +21,7 @@ export default function SeoDiscoverabilityHero({
   const query = String(initialQuery || "").trim().toLowerCase();
   const activeCategory = String(initialCategory || "all").trim().toLowerCase();
   const allTrends = trendCatalog?.items || [];
-  const featuredTrends = (trendCatalog?.topItems || allTrends).slice(0, 10);
+  const featuredTrends = trendCatalog?.weekly?.entries || [];
   const filteredTrends = allTrends
     .filter((item) => {
       if (activeCategory !== "all" && item.category !== activeCategory) return false;
@@ -39,46 +38,24 @@ export default function SeoDiscoverabilityHero({
       return haystack.includes(query);
     })
     .slice(0, 10);
-  const freshness =
-    trendCatalog?.live?.freshnessLabel ||
-    trendCatalog?.live?.liveLabel ||
-    trendCatalog?.note ||
-    "";
-  const isSample = trendCatalog?.mode === "sample";
-
   return (
     <section id="briclog-seo-intro" className="sr-only" aria-label="브릭로그 서비스 소개">
-      <h1>{BRAND_META_TITLE_KO} — 브랜드의 생각을, 콘텐츠로</h1>
+      <h2>{BRAND_META_TITLE_KO} — 브랜드의 생각을, 콘텐츠로</h2>
       <p>{BRAND_META_DESCRIPTION}</p>
       <p>
         브릭로그는 브랜드명·지역·주제를 받아 네이버 블로그·스마트플레이스·인스타그램 초안을
         만듭니다. 조사·검수 뒤 복사해 각 앱에 게시하고, 가입 후 작업실에서 브랜드 기록을
-        이어갑니다. AI 도구·모델 순위는 별도 섹션과 트렌드 페이지에서 탐색할 수 있습니다.
-      </p>
-      <p>
-        {BRAND_LATEST_UPDATE.label}: {BRAND_LATEST_UPDATE.headline}
+        이어갑니다. 첫 화면에서 직전 완료 주간의 AI 도구 관측 순위를 확인할 수 있습니다.
       </p>
       <p lang="en">{BRAND_META_DESCRIPTION_EN}</p>
-      <ul>
-        {BRAND_LATEST_UPDATE.bullets.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
       <h2>브랜드 콘텐츠 미리보기</h2>
       <p>
         브랜드명·지역·주제를 입력하면 블로그·스마트플레이스·인스타 미리보기를 받을 수 있습니다.
         마음에 들면 가입 후 작업실에서 전체 초안과 운영 기록을 이어가세요.
       </p>
-      <h2>AI 도구 순위·트렌드</h2>
-      <p>
-        ChatGPT, Gemini, Claude, Midjourney 등 AI 도구·모델의 순위와 수집 상태를 확인할 수
-        있습니다.{" "}
-        {isSample
-          ? "현재 화면은 예시(SAMPLE) 구조일 수 있으며, 실시간 변동을 보장하지 않습니다."
-          : freshness
-            ? `최근 수집 상태: ${freshness}`
-            : "수집 시각과 출처는 트렌드 화면에서 확인할 수 있습니다."}
-      </p>
+      <h2>주간 AI 랭킹</h2>
+      <p>한국시간 직전 월요일부터 일요일까지의 공개 관측을 바탕으로 집계합니다. 사용자 수·시장 점유율 순위는 아닙니다.</p>
+      {!featuredTrends.length ? <p>검증된 주간 순위를 아직 표시할 수 없습니다.</p> : null}
       {query ? (
         <>
           <h2>Search Results</h2>
@@ -97,11 +74,11 @@ export default function SeoDiscoverabilityHero({
         </>
       ) : null}
       <ol>
-        {featuredTrends.map((item, index) => (
+        {featuredTrends.map((item) => (
           <li key={item.slug}>
             <Link href={`/trend/${item.slug}`}>
-              {item.currentRank || index + 1}위 {item.name} — {item.description}
-              {item.trendScore != null ? ` · 점수 ${item.trendScore}` : ""}
+              {item.rank}위 {item.name} — {item.description}
+               · 관측 {item.observationDays}회
             </Link>
           </li>
         ))}
