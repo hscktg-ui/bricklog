@@ -12,6 +12,7 @@ import {
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
+import { TREND_CATEGORY_LABELS, TREND_CATEGORY_ORDER } from "@/lib/trends/seedCatalog";
 
 const READY_SAMPLES = [
   { channel: "네이버 블로그", body: "이번 주말, 딸기 케이크 한 조각\n\n딸기를 얹고 크림은 가볍게 올렸습니다. 천천히 쉬고 싶은 오후라면 따뜻한 커피와 함께 드셔 보세요. 주말에 여유롭게 들르실 분께 추천합니다." },
@@ -114,7 +115,7 @@ export default function TrendLandingPage({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
-  const activeCategory = initialCategory;
+  const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [catalogState, setCatalogState] = useState(trendCatalog);
   const [sampleIndex, setSampleIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState(null);
@@ -163,22 +164,24 @@ export default function TrendLandingPage({
     : "직전 완료 주";
   const freshnessBadge = resolveFreshnessBadge(catalogState);
 
-  const suggestions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return items.filter((item) => matchesTrend(item, q)).slice(0, 5);
-  }, [items, query]);
+  const browseItems = useMemo(() => items
+    .filter((item) => activeCategory === "all" || item.category === activeCategory)
+    .sort((a, b) => a.name.localeCompare(b.name)), [items, activeCategory]);
+  const suggestions = useMemo(
+    () => query.trim() ? browseItems.filter((item) => matchesTrend(item, query)).slice(0, 5) : [],
+    [browseItems, query],
+  );
 
   const exactMatch = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
     return (
-      items.find((item) => item.slug === q) ||
-      items.find((item) => item.name.toLowerCase() === q) ||
-      items.find((item) => (item.aliases || []).some((alias) => alias.toLowerCase() === q)) ||
+      browseItems.find((item) => item.slug === q) ||
+      browseItems.find((item) => item.name.toLowerCase() === q) ||
+      browseItems.find((item) => (item.aliases || []).some((alias) => alias.toLowerCase() === q)) ||
       null
     );
-  }, [items, query]);
+  }, [browseItems, query]);
 
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -415,6 +418,7 @@ export default function TrendLandingPage({
               <div className="text-[13px] leading-relaxed text-[#4F5A56]">
                 <p>{weeklyPeriod} · 한국시간</p>
                 <p>{weeklyReady ? "마지막 관측: " + formatWeeklyDate(weekly.lastObservedAt, true) : "마지막 관측: 확인되지 않음"}</p>
+                {weeklyReady && weekly.computedAt ? <p>집계 확인: {formatWeeklyDate(weekly.computedAt, true)}</p> : null}
               </div>
             </div>
             {weeklyReady ? (
@@ -444,6 +448,14 @@ export default function TrendLandingPage({
             </p>
 
             <form onSubmit={handleSearchSubmit} className="mt-8">
+              <div role="group" aria-label="도구 카테고리" className="mb-3 flex flex-wrap gap-2">
+                {TREND_CATEGORY_ORDER.filter((id) => id === "all" || items.some((item) => item.category === id)).map((id) => (
+                  <button type="button" key={id} aria-pressed={id === activeCategory} onClick={() => setActiveCategory(id)}
+                    className={id === activeCategory ? "min-h-[44px] rounded-full bg-[#111111] px-3 text-[13px] font-semibold text-white" : "min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-3 text-[13px] font-semibold text-[#4F5A56] hover:border-[#111111]"}>
+                    {TREND_CATEGORY_LABELS[id]}
+                  </button>
+                ))}
+              </div>
               <label className="sr-only" htmlFor="trend-search-input">
                 AI 도구·모델 검색
               </label>
@@ -492,7 +504,7 @@ export default function TrendLandingPage({
                     ) : (
                       <div className="rounded-[24px] border border-dashed border-[#DCE3DF] bg-[#FAFCFB] px-4 py-4">
                         <p className="text-[15px] font-semibold text-[#111111]">
-                          아직 BRICLOG Trend에 등록되지 않았습니다.
+                          현재 조건에서 일치하는 도구가 없습니다.
                         </p><Link href={createFromQueryHref} onClick={() => stashLandingCreateIntent({ create: "blog", topic: query.trim() })} className="mr-2 mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white">이 주제로 글 만들기</Link>
                         <a
                           href={trendRequestHref}
@@ -505,7 +517,7 @@ export default function TrendLandingPage({
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2 border-t border-[#EEF2EF] px-4 py-3 sm:px-6" aria-label="등록 도구 바로가기">
-                    {[...items].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8).map((item) => (
+                    {browseItems.slice(0, 8).map((item) => (
                       <Link key={item.slug} href={"/trend/" + item.slug} className="inline-flex min-h-[44px] items-center rounded-full border border-[#E7ECE8] px-3 text-[13px] font-semibold hover:border-[#087B42]">{item.name}</Link>
                     ))}
                   </div>
