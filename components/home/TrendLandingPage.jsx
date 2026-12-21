@@ -12,6 +12,7 @@ import {
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
+import { formatWeeklyDate, formatWeeklyPeriod, getWeeklyTrendSummary } from "@/lib/trends/weeklyRanking";
 import { TREND_CATEGORY_LABELS, TREND_CATEGORY_ORDER } from "@/lib/trends/seedCatalog";
 
 const READY_SAMPLES = [
@@ -32,69 +33,26 @@ function matchesTrend(item, query) {
   ]
     .join(" ")
     .toLowerCase();
-  return haystack.includes(query);
+  return haystack.includes(q);
 }
 
-function formatMovement(item) {
-  if (item.status === "new" && !item.previousRank) return "신규";
-  if (item.rankMovement > 0) return `↑${item.rankMovement}`;
-  if (item.rankMovement < 0) return `↓${Math.abs(item.rankMovement)}`;
-  return "—";
-}
-
-function formatScoreChange(item) {
-  const value = item.hourlyChange;
-  const sign = value > 0 ? "+" : "";
-  return `${sign}${value}`;
-}
-
-function deltaTone(value, status) {
-  if (status === "new" && !value) return "text-[#03A94D]";
-  if (value > 0) return "text-[#03A94D]";
-  if (value < 0) return "text-[#C2410C]";
-  return "text-[#7B8680]";
-}
-
-function statusTone(status) {
-  if (status === "new" || status === "hot" || status === "rising") return "text-[#03A94D]";
-  if (status === "falling") return "text-[#C2410C]";
-  return "text-[#7B8680]";
-}
-
-function TrendMiniList({ items = [], emptyMessage, metric = "score" }) {
-  if (!items.length) {
-    return (
-      <p className="border-t border-[#EEF2EF] pt-4 text-[14px] leading-[1.7] text-[#5F6B66]">{emptyMessage}</p>
-    );
-  }
+const WEEKLY_SOURCE_LABELS = {
+  huggingface: "Hugging Face", official: "공식 채널", news: "뉴스 RSS",
+  github: "GitHub", youtube: "YouTube", reddit: "Reddit", producthunt: "Product Hunt",
+};
+function WeeklyRow({ item, weekly }) {
+  const { rankLabel, observationLabel } = getWeeklyTrendSummary(weekly, item.slug);
   return (
-    <ul className="border-t border-[#EEF2EF]">
-      {items.map((item) => (
-        <li key={item.slug} className="border-b border-[#EEF2EF]">
-          <Link
-            href={`/trend/${item.slug}`}
-            className="flex items-baseline gap-3 py-3 transition hover:text-[#03A94D]"
-          >
-            <span className="w-7 shrink-0 text-[12px] tabular-nums text-[#8A948F]">
-              {String(item.currentRank).padStart(2, "0")}
-            </span>
-            <span className="flex-1 break-keep text-[15px] font-medium text-[#111111]">{item.name}</span>
-            <span
-              className={`shrink-0 text-[13px] font-semibold tabular-nums ${deltaTone(
-                metric === "score" ? item.hourlyChange : item.rankMovement,
-                item.status
-              )}`}
-            >
-              {metric === "score"
-                ? item.hourlyChange
-                  ? `점수 ${formatScoreChange(item)}`
-                  : "변동 없음"
-                : formatMovement(item)}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <li className="border-b border-[#DCEBE1] last:border-b-0">
+      <Link href={"/trend/" + item.slug} className="grid min-h-[56px] grid-cols-[3.4rem_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42] sm:gap-4 sm:px-6">
+        <span className="text-center text-[13px] font-semibold tabular-nums text-[#0F6B3A]"><span className="sr-only">순위 </span>{rankLabel}</span>
+        <span className="min-w-0">
+          <span className="block break-words text-[15px] font-semibold text-[#111111]">{item.name}</span>
+          <span className="block truncate text-[12px] text-[#4F5A56]">{item.categoryLabel} · {item.description}</span>
+        </span>
+        <span className="shrink-0 text-[12px] font-semibold text-[#0F6B3A]">{observationLabel} <span aria-hidden="true">↗</span></span>
+      </Link>
+    </li>
   );
 }
 
@@ -142,13 +100,6 @@ function resolveFreshnessBadge(catalogState) {
   };
 }
 
-function freshnessBadgeClass(tone) {
-  if (tone === "ok") return "border-[#CDEDD9] bg-[#F3FBF6] text-[#0F6B3A]";
-  if (tone === "warn") return "border-[#F0E0B8] bg-[#FFFBF2] text-[#8B5A00]";
-  if (tone === "fail") return "border-[#F0D0D0] bg-[#FFF7F7] text-[#9B1C1C]";
-  return "border-[#E7ECE8] bg-white text-[#111111]";
-}
-
 export default function TrendLandingPage({
   trendCatalog,
   initialQuery = "",
@@ -186,10 +137,7 @@ export default function TrendLandingPage({
         const res = await fetch("/api/trends/catalog", { cache: "no-store" });
         const data = await res.json();
         if (!cancelled && data?.catalog?.updatedAt) {
-          setCatalogState((prev) => {
-            if (prev?.updatedAt === data.catalog.updatedAt) return prev;
-            return data.catalog;
-          });
+          setCatalogState(data.catalog);
         }
       } catch {
         /* ignore */
@@ -203,39 +151,29 @@ export default function TrendLandingPage({
   }, []);
 
   const items = useMemo(() => catalogState?.items || [], [catalogState]);
-  const topItems = useMemo(() => catalogState?.topItems || items.slice(0, 10), [catalogState, items]);
-  const risingItems = useMemo(() => catalogState?.risingItems || [], [catalogState]);
-  const newItems = useMemo(() => catalogState?.newItems || [], [catalogState]);
-  const canShowHourlyClaims =
-    catalogState?.mode === "database" &&
-    catalogState?.live?.isLive === true &&
-    catalogState?.live?.freshnessState === "fresh";
+  const weekly = catalogState?.weekly;
+  const weeklyReady = weekly?.status === "ready" && weekly.entries.length > 0;
+  const weeklyPeriod = formatWeeklyPeriod(weekly);
   const freshnessBadge = resolveFreshnessBadge(catalogState);
 
-  const suggestions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return items.filter((item) => matchesTrend(item, q)).slice(0, 5);
-  }, [items, query]);
+  const browseItems = useMemo(() => items
+    .filter((item) => activeCategory === "all" || item.category === activeCategory)
+    .sort((a, b) => a.name.localeCompare(b.name)), [items, activeCategory]);
+  const suggestions = useMemo(
+    () => query.trim() ? browseItems.filter((item) => matchesTrend(item, query)).slice(0, 5) : [],
+    [browseItems, query],
+  );
 
   const exactMatch = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
     return (
-      items.find((item) => item.slug === q) ||
-      items.find((item) => item.name.toLowerCase() === q) ||
-      items.find((item) => (item.aliases || []).some((alias) => alias.toLowerCase() === q)) ||
+      browseItems.find((item) => item.slug === q) ||
+      browseItems.find((item) => item.name.toLowerCase() === q) ||
+      browseItems.find((item) => (item.aliases || []).some((alias) => alias.toLowerCase() === q)) ||
       null
     );
-  }, [items, query]);
-
-  const filteredTopItems = useMemo(() => {
-    const source = query.trim() ? items : topItems;
-    return source.filter((item) => {
-      if (activeCategory !== "all" && item.category !== activeCategory) return false;
-      return matchesTrend(item, query);
-    });
-  }, [items, topItems, activeCategory, query]);
+  }, [browseItems, query]);
 
   const scrollTo = (id) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -253,7 +191,7 @@ export default function TrendLandingPage({
     const params = new URLSearchParams();
     params.set("q", trimmed);
     if (activeCategory !== "all") params.set("category", activeCategory);
-    router.push(`/?${params.toString()}#trend-list`);
+    router.push(`/?${params.toString()}#trend-search`);
   };
 
   const openSignup = () => {
@@ -322,7 +260,36 @@ export default function TrendLandingPage({
       </header>
 
       <main id="landing-main">
-        <section id="landing-hero" className="px-4 pb-12 pt-12 md:px-6 md:pb-16 md:pt-16">
+        <section id="landing-hero" className="px-4 pb-8 pt-8 md:px-6 md:pb-12 md:pt-12">
+          <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
+            <div>
+              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#087B42]">BRICLOG WEEKLY</p>
+              <h1 className="mt-3 break-keep text-[clamp(2.2rem,6vw,4.35rem)] font-semibold leading-[1.04] tracking-[-0.065em] text-[#111111]">주간 AI 랭킹</h1>
+              <p className="mt-4 max-w-sm break-keep text-[15px] leading-[1.65] text-[#4F5A56]">어떤 AI가 자주 관측됐을까요? 순위에서 쓰임새와 브릭로그의 관점을 읽어 보세요.</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <a href="#trend-list" className="inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white">{weeklyReady ? "전체 순위 보기" : "집계 기준 보기"}</a>
+                <a href="#public-brand-test" data-briclog-cta="start" className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111] hover:border-[#111111]">내 브랜드 글 만들기</a>
+              </div>
+            </div>
+            <article aria-label="지난주 AI 랭킹 요약" className="min-w-0 overflow-hidden rounded-[28px] border border-[#CDEDD9] bg-[#F3FBF6]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#CDEDD9] px-4 py-3 sm:px-6">
+                <h2 className="text-[13px] font-semibold text-[#0F6B3A]">{weeklyReady ? "지난주 상위 도구" : "지난주 집계 상태"}</h2>
+                <p className="text-[12px] font-medium text-[#4F5A56]">{weeklyPeriod}</p>
+              </div>
+              {weeklyReady ? (
+                <ol>{weekly.entries.slice(0, 3).map((item) => <WeeklyRow key={item.slug} item={item} weekly={weekly} />)}</ol>
+              ) : (
+                <div className="px-4 py-5 sm:px-6">
+                  <p className="font-semibold text-[#111111]">{weekly?.status === "empty" ? "표시할 관측이 없습니다" : "지난주 순위를 아직 확인하지 못했습니다"}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-[#4F5A56]">예시 점수나 이전 순위로 대신 표시하지 않습니다.</p>
+                  <a href="#trend-search" className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#0F6B3A] underline underline-offset-4">AI 도구 찾아보기</a>
+                </div>
+              )}
+            </article>
+          </div>
+        </section>
+
+        <section id="landing-quick-sample" aria-label="브랜드 콘텐츠 체험" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
           <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
             <div>
               <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">BRICLOG · 브랜드 콘텐츠 AI</p>
@@ -433,11 +400,38 @@ export default function TrendLandingPage({
 
         <LandingFaqSection />
 
+        <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-semibold text-[#0F6B3A]">AI 도구 · 모델</p>
+                <h2 id="weekly-ranking-heading" className="mt-2 text-[clamp(1.55rem,3.5vw,2.4rem)] font-semibold tracking-[-0.045em]">지난주 전체 순위</h2>
+              </div>
+              <div className="text-[13px] leading-relaxed text-[#4F5A56]">
+                <p>{weeklyPeriod} · 한국시간</p>
+                <p>{weeklyReady ? "마지막 관측: " + formatWeeklyDate(weekly.lastObservedAt, true) : "마지막 관측: 확인되지 않음"}</p>
+                {weeklyReady && weekly.computedAt ? <p>집계 확인: {formatWeeklyDate(weekly.computedAt, true)}</p> : null}
+              </div>
+            </div>
+            {weeklyReady ? (
+              <ol className="mt-5 overflow-hidden rounded-[24px] border border-[#E7ECE8] bg-white">{weekly.entries.map((item) => <WeeklyRow key={item.slug} item={item} weekly={weekly} />)}</ol>
+            ) : <p className="mt-4 text-[14px] text-[#4F5A56]">해당 주에 검증된 공개 순위가 없습니다. 아래에서 등록된 도구 자체는 찾아볼 수 있습니다.</p>}
+            <details className="mt-4 rounded-xl border border-[#E7ECE8] bg-white px-4 text-[13px] text-[#4F5A56]">
+              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#0F6B3A]">순위는 어떻게 집계하나요?</summary>
+              <div className="space-y-2 pb-4 leading-relaxed">
+                <p>직전 월요일부터 일요일까지 한국시간 기준으로 집계합니다. 한 도구가 같은 출처에서 하루 여러 번 관측돼도 1회만 세며, 출처×날짜 관측 수가 같으면 공동 순위로 표시합니다.</p>
+                <p>매주 월요일에 집계 대상 기간이 바뀝니다. 수집이 늦게 들어온 신호는 이후 집계에 반영될 수 있습니다. 브릭로그가 추적하는 공개 신호 기준이며 사용자 수, 성능, 시장 점유율 순위는 아닙니다.</p>
+                {weeklyReady ? <p>이번 집계에 반영된 출처: {weekly.sources.map((id) => WEEKLY_SOURCE_LABELS[id] || id).join(", ")}</p> : null}
+              </div>
+            </details>
+          </div>
+        </section>
+
         <section id="trend-search" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
           <div className="mx-auto max-w-5xl">
             <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">AI 트렌드</p>
             <h2 className="mt-3 break-keep text-[clamp(1.7rem,3.8vw,2.5rem)] leading-[1.2] text-[#111111]">
-              <span className="block font-semibold">AI 순위는 따로</span>
+              <span className="block font-semibold">이름으로 AI 도구 찾기</span>
               <span className="block font-normal text-[#2C3531]">필요할 때 살펴보세요.</span>
             </h2>
             <p className="mt-4 max-w-2xl break-keep text-[15px] leading-[1.75] text-[#5F6B66]">
@@ -446,6 +440,14 @@ export default function TrendLandingPage({
             </p>
 
             <form onSubmit={handleSearchSubmit} className="mt-8">
+              <div role="group" aria-label="도구 카테고리" className="mb-3 flex flex-wrap gap-2">
+                {TREND_CATEGORY_ORDER.filter((id) => id === "all" || items.some((item) => item.category === id)).map((id) => (
+                  <button type="button" key={id} aria-pressed={id === activeCategory} onClick={() => setActiveCategory(id)}
+                    className={id === activeCategory ? "min-h-[44px] rounded-full bg-[#111111] px-3 text-[13px] font-semibold text-white" : "min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-3 text-[13px] font-semibold text-[#4F5A56] hover:border-[#111111]"}>
+                    {TREND_CATEGORY_LABELS[id]}
+                  </button>
+                ))}
+              </div>
               <label className="sr-only" htmlFor="trend-search-input">
                 AI 도구·모델 검색
               </label>
@@ -456,7 +458,7 @@ export default function TrendLandingPage({
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="도구·모델 이름을 검색하세요"
-                    className="h-12 flex-1 border-0 bg-transparent px-1 text-[17px] text-[#111111] outline-none placeholder:text-[#8A948F] md:text-[19px]"
+                    className="h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-[#111111] outline-none placeholder:text-[#8A948F] md:text-[19px]"
                   />
                   <button
                     type="submit"
@@ -494,8 +496,8 @@ export default function TrendLandingPage({
                     ) : (
                       <div className="rounded-[24px] border border-dashed border-[#DCE3DF] bg-[#FAFCFB] px-4 py-4">
                         <p className="text-[15px] font-semibold text-[#111111]">
-                          아직 BRICLOG Trend에 등록되지 않았습니다.
-                        </p>
+                          현재 조건에서 일치하는 도구가 없습니다.
+                        </p><Link href={createFromQueryHref} onClick={() => stashLandingCreateIntent({ create: "blog", topic: query.trim() })} className="mr-2 mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white">이 주제로 글 만들기</Link>
                         <a
                           href={trendRequestHref}
                           className="mt-3 inline-flex min-h-[40px] items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111]"
@@ -505,7 +507,13 @@ export default function TrendLandingPage({
                       </div>
                     )}
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex flex-wrap gap-2 border-t border-[#EEF2EF] px-4 py-3 sm:px-6" aria-label="등록 도구 바로가기">
+                    {browseItems.slice(0, 8).map((item) => (
+                      <Link key={item.slug} href={"/trend/" + item.slug} className="inline-flex min-h-[44px] items-center rounded-full border border-[#E7ECE8] px-3 text-[13px] font-semibold hover:border-[#087B42]">{item.name}</Link>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] leading-[1.7] text-[#5F6B66]">
                 <span>
@@ -518,201 +526,7 @@ export default function TrendLandingPage({
           </div>
         </section>
 
-        <section id="trend-list" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
-          <div className="mx-auto max-w-6xl">
-            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="text-[12px] font-medium text-[#5F6B66]">AI 도구 순위</p>
-                <h2 className="mt-3 break-keep text-[clamp(1.7rem,3.8vw,2.6rem)] font-semibold leading-[1.15] text-[#111111]">
-                  참고용 AI 순위
-                </h2>
-              </div>
-              <div
-                className={`max-w-xl rounded-[22px] border px-4 py-3 text-[12px] leading-[1.7] ${freshnessBadgeClass(
-                  freshnessBadge.tone
-                )}`}
-                data-trend-collect={freshnessBadge.tone || "sample"}
-              >
-                <strong>{freshnessBadge.strong}</strong>
-                {freshnessBadge.detail ? (
-                  <span className="ml-2 opacity-90">{freshnessBadge.detail}</span>
-                ) : null}
-              </div>
-            </div>
 
-            <div className="mt-6 flex flex-wrap gap-2">
-              {TREND_CATEGORY_ORDER.map((category) => {
-                const active = activeCategory === category;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => setActiveCategory(category)}
-                    className={`rounded-full border px-4 py-2 text-[12px] font-semibold tracking-[-0.01em] ${
-                      active
-                        ? "border-[#111111] bg-[#111111] text-white"
-                        : "border-[#E7ECE8] bg-white text-[#5F6B66] hover:text-[#111111]"
-                    }`}
-                  >
-                    {TREND_CATEGORY_LABELS[category]}
-                  </button>
-                );
-              })}
-            </div>
-
-            {query.trim() || activeCategory !== "all" ? (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#E7ECE8] bg-[#FAFCFB] px-4 py-3 text-[12px] text-[#5F6B66]">
-                <p>
-                  {query.trim() ? (
-                    <>
-                      <strong className="text-[#111111]">{query.trim()}</strong> 검색 결과
-                    </>
-                  ) : (
-                    <>카테고리 필터</>
-                  )}{" "}
-                  · {filteredTopItems.length}건
-                </p>
-                <button
-                  type="button"
-                  onClick={() => router.push("/#trend-list")}
-                  className="font-semibold text-[#111111] hover:text-[#03A94D]"
-                >
-                  초기화
-                </button>
-              </div>
-            ) : null}
-
-            <div className="mt-6 overflow-hidden rounded-[28px] border border-[#E7ECE8] bg-white">
-              <div className="hidden grid-cols-[64px_minmax(0,1.6fr)_112px_96px_128px] gap-4 border-b border-[#EEF2EF] px-5 py-3 text-[11px] font-semibold tracking-[-0.01em] text-[#7B8680] md:grid">
-                <span>순위</span>
-                <span>이름</span>
-                <span>분류</span>
-                <span>점수</span>
-                <span>변동</span>
-              </div>
-
-              {filteredTopItems.length ? (
-                <ul>
-                  {filteredTopItems.map((item) => (
-                    <li key={item.slug} className="border-b border-[#EEF2EF] last:border-b-0">
-                      <Link
-                        href={`/trend/${item.slug}`}
-                        className="grid gap-3 px-4 py-4 transition hover:bg-[#F7FBF8] md:grid-cols-[64px_minmax(0,1.6fr)_112px_96px_128px] md:items-center md:px-5"
-                      >
-                        <div className="flex items-center gap-3 md:block">
-                          <span className="text-[20px] font-semibold tracking-[-0.04em] text-[#111111] md:text-[18px]">
-                            {String(item.currentRank).padStart(2, "0")}
-                          </span>
-                          <span className="rounded-full border border-[#E7ECE8] px-2 py-0.5 text-[10px] font-medium tracking-[-0.01em] text-[#5F6B66] md:hidden">
-                            {item.categoryLabel}
-                          </span>
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[16px] font-semibold text-[#111111]">{item.name}</span>
-                            <span className={`text-[12px] font-semibold ${statusTone(item.status)}`}>{item.statusLabel}</span>
-                          </div>
-                          <p className="mt-1 truncate text-[13px] text-[#5F6B66]">{item.description}</p>
-                        </div>
-
-                        <span className="hidden text-[12px] font-medium text-[#5F6B66] md:block">{item.categoryLabel}</span>
-                        <span className="flex items-baseline gap-2">
-                          <span className="text-[11px] text-[#8A948F] md:hidden">점수</span>
-                          <span className="text-[17px] font-semibold tabular-nums text-[#111111] md:text-[18px]">
-                            {item.trendScore}
-                          </span>
-                          {canShowHourlyClaims && item.status !== "new" && item.hourlyChange ? (
-                            <span
-                              className={`text-[12px] font-semibold tabular-nums ${deltaTone(item.hourlyChange, item.status)}`}
-                            >
-                              {formatScoreChange(item)}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="flex items-baseline gap-2">
-                          <span className="text-[11px] text-[#8A948F] md:hidden">변동</span>
-                          <span
-                            className={`text-[13px] font-semibold tabular-nums ${deltaTone(item.rankMovement, item.status)}`}
-                          >
-                            {canShowHourlyClaims ? formatMovement(item) : "—"}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="px-5 py-12 text-center">
-                  <p className="text-[17px] font-semibold text-[#111111]">조건에 맞는 트렌드가 없습니다.</p>
-                  {query.trim() ? (
-                    <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-                      <Link
-                        href={createFromQueryHref}
-                        onClick={() =>
-                          stashLandingCreateIntent({
-                            create: "blog",
-                            topic: query.trim(),
-                          })
-                        }
-                        className="inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white"
-                      >
-                        이 주제로 콘텐츠 만들기
-                      </Link>
-                      <a
-                        href={trendRequestHref}
-                        className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCE3DF] bg-white px-5 text-[13px] font-semibold text-[#111111]"
-                      >
-                        트렌드 등록 요청
-                      </a>
-                    </div>
-                  ) : null}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <section id="rising-list" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
-          <div className="mx-auto max-w-6xl">
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div>
-                <p className="text-[12px] font-medium text-[#5F6B66]">상승</p>
-                <h2 className="mt-3 break-keep text-[23px] font-semibold leading-[1.3] text-[#111111]">
-                  {canShowHourlyClaims ? "최근 수집에서 오른 AI" : "상승 후보"}
-                </h2>
-                <div className="mt-5">
-                  <TrendMiniList
-                    items={canShowHourlyClaims ? risingItems : []}
-                    emptyMessage={
-                      canShowHourlyClaims
-                        ? "최근 수집에서 순위가 오른 도구가 없습니다."
-                        : "신선도가 확인된 수집 데이터가 있을 때만 상승 목록을 표시합니다."
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <p className="text-[12px] font-medium text-[#5F6B66]">신규</p>
-                <h2 className="mt-3 break-keep text-[23px] font-semibold leading-[1.3] text-[#111111]">
-                  {canShowHourlyClaims ? "이번 수집에서 새로 들어온 AI" : "신규 후보"}
-                </h2>
-                <div className="mt-5">
-                  <TrendMiniList
-                    items={canShowHourlyClaims ? newItems : []}
-                    metric="rank"
-                    emptyMessage={
-                      canShowHourlyClaims
-                        ? "이번 수집에서 새로 들어온 도구는 없습니다."
-                        : "신선도가 확인된 수집 데이터가 있을 때만 신규 목록을 표시합니다."
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
           <div className="mx-auto grid max-w-6xl gap-9 md:grid-cols-[minmax(0,1fr)_320px] md:items-start md:gap-14">

@@ -5,9 +5,11 @@ import { resolvePublicSiteUrl } from "@/lib/brand/seo";
 import {
   buildTrendCreateHref,
   getTrendBySlug,
+  getTrendCatalog,
   getTrendRelatedItems,
 } from "@/lib/trends/catalog";
 import { buildTrendJsonLd, buildTrendPageMetadata } from "@/lib/trends/seo";
+import { getWeeklyTrendSummary } from "@/lib/trends/weeklyRanking";
 import { TREND_SEED_ITEMS } from "@/lib/trends/seedCatalog";
 
 /** 시간 수집 후 on-demand revalidate와 맞춘 짧은 ISR */
@@ -40,7 +42,9 @@ function resolveOfficialHost(url) {
 
 export default async function TrendDetailPage({ params }) {
   const { slug } = await params;
-  const trend = await getTrendBySlug(slug);
+  const catalog = await getTrendCatalog();
+  const trend = catalog.items.find((item) => item.slug === slug);
+  const weekly = getWeeklyTrendSummary(catalog.weekly, slug);
   if (!trend) notFound();
 
   const related = await getTrendRelatedItems(slug, 3);
@@ -59,7 +63,7 @@ export default async function TrendDetailPage({ params }) {
             </Link>
             <span aria-hidden>·</span>
             <Link href="/#trend-list" className="hover:underline">
-              AI 순위
+              주간 AI 랭킹
             </Link>
             {trend.isSample ? (
               <>
@@ -76,7 +80,6 @@ export default async function TrendDetailPage({ params }) {
               <div>
                 <p className="text-[12px] font-medium text-[#5F6B66]">
                   {trend.categoryLabel}
-                  {trend.currentRank != null ? ` · AI 순위 ${trend.currentRank}위` : ""}
                 </p>
                 <h1 className="mt-3 text-[clamp(2.1rem,7vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-[#111111]">
                   {trend.name}
@@ -88,7 +91,7 @@ export default async function TrendDetailPage({ params }) {
 
               <div className="min-w-[220px] rounded-[28px] border border-[#E7ECE8] bg-white p-5 md:p-6">
                 <p className="text-[11px] font-medium text-[#5F6B66]">
-                  트렌드 점수
+                  {trend.isSample ? "예시 점수 · 최근 수집 아님" : "트렌드 점수 · 최근 수집 기준"}
                 </p>
                 <p className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.05em] text-[#111111]">
                   {trend.trendScore}
@@ -104,6 +107,10 @@ export default async function TrendDetailPage({ params }) {
                 ) : null}
                 <dl className="mt-4 space-y-2 text-[13px] text-[#4F5A56]">
                   <div className="flex items-center justify-between gap-4">
+                    <dt>최근 수집 순위</dt>
+                    <dd className="font-semibold text-[#111111]">{!trend.isSample && trend.currentRank != null ? `${trend.currentRank}위` : "미확인"}</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
                     <dt>상태</dt>
                     <dd className="font-semibold text-[#111111]">{trend.statusLabel}</dd>
                   </div>
@@ -116,7 +123,7 @@ export default async function TrendDetailPage({ params }) {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <dt>순위 변동</dt>
+                    <dt>최근 수집 순위 변동</dt>
                     <dd className="font-semibold text-[#111111]">
                       {trend.isSample || !trend.isLive
                         ? "—"
@@ -139,6 +146,19 @@ export default async function TrendDetailPage({ params }) {
                 ) : null}
               </div>
             </div>
+          </section>
+
+          <section aria-labelledby="tool-weekly-heading" className="mt-6 rounded-[24px] border border-[#CDEDD9] bg-[#F3FBF6] px-5 py-5 sm:px-6">
+            <h2 id="tool-weekly-heading" className="text-[16px] font-semibold text-[#0F6B3A]">브릭로그 주간 AI 랭킹</h2>
+            <p className="mt-1 text-[13px] text-[#4F5A56]">{weekly.period} · 한국시간</p>
+            {weekly.entry ? (
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[#111111]">
+                <strong className="text-[24px] font-semibold">{weekly.rankLabel}</strong>
+                <span className="text-[14px] font-semibold text-[#0F6B3A]">{weekly.observationLabel}</span>
+              </p>
+            ) : <p className="mt-3 text-[14px] text-[#4F5A56]">{weekly.unavailableLabel}</p>}
+            <p className="mt-2 text-[13px] leading-relaxed text-[#4F5A56]">도구가 같은 출처에서 하루 여러 번 관측돼도 1회만 셉니다. 최근 수집 순위와는 집계 기준이 다릅니다.</p>
+            <Link href="/#trend-list" className="mt-1 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#0F6B3A] underline underline-offset-4">주간 전체 순위 보기</Link>
           </section>
 
           <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -256,7 +276,7 @@ export default async function TrendDetailPage({ params }) {
                           {item.name}
                         </p>
                         <p className="mt-1 text-[12px] text-[#4F5A56]">
-                          {item.categoryLabel} · {item.trendScore}
+                          {item.categoryLabel} · {item.isSample ? "예시 점수" : "최근 수집 점수"} {item.trendScore}
                         </p>
                       </Link>
                     </li>
