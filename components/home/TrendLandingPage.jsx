@@ -12,6 +12,7 @@ import {
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
+import { formatWeeklyDate, formatWeeklyPeriod, getWeeklyTrendSummary } from "@/lib/trends/weeklyRanking";
 import { TREND_CATEGORY_LABELS, TREND_CATEGORY_ORDER } from "@/lib/trends/seedCatalog";
 
 const READY_SAMPLES = [
@@ -39,24 +40,17 @@ const WEEKLY_SOURCE_LABELS = {
   huggingface: "Hugging Face", official: "공식 채널", news: "뉴스 RSS",
   github: "GitHub", youtube: "YouTube", reddit: "Reddit", producthunt: "Product Hunt",
 };
-function formatWeeklyDate(value, includeTime = false) {
-  const date = new Date(value);
-  if (!value || !Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric",
-    ...(includeTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}),
-  }).format(date);
-}
-function WeeklyRow({ item }) {
+function WeeklyRow({ item, weekly }) {
+  const { rankLabel, observationLabel } = getWeeklyTrendSummary(weekly, item.slug);
   return (
     <li className="border-b border-[#DCEBE1] last:border-b-0">
-      <Link href={"/trend/" + item.slug} className="grid min-h-[56px] grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42] sm:gap-4 sm:px-6">
-        <span className="text-center text-[17px] font-semibold tabular-nums text-[#0F6B3A]"><span className="sr-only">순위 </span>{item.rank}</span>
+      <Link href={"/trend/" + item.slug} className="grid min-h-[56px] grid-cols-[3.4rem_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42] sm:gap-4 sm:px-6">
+        <span className="text-center text-[13px] font-semibold tabular-nums text-[#0F6B3A]"><span className="sr-only">순위 </span>{rankLabel}</span>
         <span className="min-w-0">
           <span className="block break-words text-[15px] font-semibold text-[#111111]">{item.name}</span>
           <span className="block truncate text-[12px] text-[#4F5A56]">{item.categoryLabel} · {item.description}</span>
         </span>
-        <span className="shrink-0 text-[12px] font-semibold text-[#0F6B3A]">{item.observationDays}회 <span aria-hidden="true">↗</span></span>
+        <span className="shrink-0 text-[12px] font-semibold text-[#0F6B3A]">{observationLabel} <span aria-hidden="true">↗</span></span>
       </Link>
     </li>
   );
@@ -159,9 +153,7 @@ export default function TrendLandingPage({
   const items = useMemo(() => catalogState?.items || [], [catalogState]);
   const weekly = catalogState?.weekly;
   const weeklyReady = weekly?.status === "ready" && weekly.entries.length > 0;
-  const weeklyPeriod = weekly?.start && weekly?.end
-    ? formatWeeklyDate(weekly.start) + " ~ " + formatWeeklyDate(new Date(Date.parse(weekly.end) - 1).toISOString())
-    : "직전 완료 주";
+  const weeklyPeriod = formatWeeklyPeriod(weekly);
   const freshnessBadge = resolveFreshnessBadge(catalogState);
 
   const browseItems = useMemo(() => items
@@ -285,7 +277,7 @@ export default function TrendLandingPage({
                 <p className="text-[12px] font-medium text-[#4F5A56]">{weeklyPeriod}</p>
               </div>
               {weeklyReady ? (
-                <ol>{weekly.entries.slice(0, 3).map((item) => <WeeklyRow key={item.slug} item={item} />)}</ol>
+                <ol>{weekly.entries.slice(0, 3).map((item) => <WeeklyRow key={item.slug} item={item} weekly={weekly} />)}</ol>
               ) : (
                 <div className="px-4 py-5 sm:px-6">
                   <p className="font-semibold text-[#111111]">{weekly?.status === "empty" ? "표시할 관측이 없습니다" : "지난주 순위를 아직 확인하지 못했습니다"}</p>
@@ -422,7 +414,7 @@ export default function TrendLandingPage({
               </div>
             </div>
             {weeklyReady ? (
-              <ol className="mt-5 overflow-hidden rounded-[24px] border border-[#E7ECE8] bg-white">{weekly.entries.map((item) => <WeeklyRow key={item.slug} item={item} />)}</ol>
+              <ol className="mt-5 overflow-hidden rounded-[24px] border border-[#E7ECE8] bg-white">{weekly.entries.map((item) => <WeeklyRow key={item.slug} item={item} weekly={weekly} />)}</ol>
             ) : <p className="mt-4 text-[14px] text-[#4F5A56]">해당 주에 검증된 공개 순위가 없습니다. 아래에서 등록된 도구 자체는 찾아볼 수 있습니다.</p>}
             <details className="mt-4 rounded-xl border border-[#E7ECE8] bg-white px-4 text-[13px] text-[#4F5A56]">
               <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#0F6B3A]">순위는 어떻게 집계하나요?</summary>
