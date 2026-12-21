@@ -10,14 +10,8 @@ import {
 } from "@/lib/trends/catalog";
 import { buildTrendJsonLd, buildTrendPageMetadata } from "@/lib/trends/seo";
 import { getWeeklyTrendSummary } from "@/lib/trends/weeklyRanking";
-import { TREND_SEED_ITEMS } from "@/lib/trends/seedCatalog";
-
-/** 시간 수집 후 on-demand revalidate와 맞춘 짧은 ISR */
-export const revalidate = 300;
-
-export function generateStaticParams() {
-  return TREND_SEED_ITEMS.map((item) => ({ slug: item.slug }));
-}
+// Do not prerender or persist a sample catalogue at deployment build time.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -45,6 +39,10 @@ export default async function TrendDetailPage({ params }) {
   const catalog = await getTrendCatalog();
   const trend = catalog.items.find((item) => item.slug === slug);
   const weekly = getWeeklyTrendSummary(catalog.weekly, slug);
+  const browsing = weekly.entry ? catalog.weekly.entries : [...catalog.items].sort((a, b) => a.slug.localeCompare(b.slug));
+  const position = browsing.findIndex((item) => item.slug === slug);
+  const prevTool = position > 0 ? browsing[position - 1] : null;
+  const nextTool = position >= 0 ? browsing[position + 1] : null;
   if (!trend) notFound();
 
   const related = await getTrendRelatedItems(slug, 3);
@@ -160,6 +158,11 @@ export default async function TrendDetailPage({ params }) {
             <p className="mt-2 text-[13px] leading-relaxed text-[#4F5A56]">도구가 같은 출처에서 하루 여러 번 관측돼도 1회만 셉니다. 최근 수집 순위와는 집계 기준이 다릅니다.</p>
             <Link href="/#trend-list" className="mt-1 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#0F6B3A] underline underline-offset-4">주간 전체 순위 보기</Link>
           </section>
+
+          <nav aria-label="다른 AI 도구 보기" className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+            {prevTool ? <Link href={"/trend/" + prevTool.slug} rel="prev" className="inline-flex min-h-[44px] min-w-0 items-center rounded-full border border-[#DCE3DF] bg-white px-3 font-semibold text-[#0F6B3A] hover:border-[#087B42]"><span className="truncate">← {prevTool.name}</span></Link> : <span />}
+            {nextTool ? <Link href={"/trend/" + nextTool.slug} rel="next" className="inline-flex min-h-[44px] min-w-0 items-center justify-end rounded-full border border-[#DCE3DF] bg-white px-3 font-semibold text-[#0F6B3A] hover:border-[#087B42]"><span className="truncate">{nextTool.name} →</span></Link> : <span />}
+          </nav>
 
           <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="space-y-8">
