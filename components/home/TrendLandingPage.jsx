@@ -196,7 +196,7 @@ export default function TrendLandingPage({
     const params = new URLSearchParams();
     params.set("q", trimmed);
     if (activeCategory !== "all") params.set("category", activeCategory);
-    router.push(`/?${params.toString()}#trend-list`);
+    router.push(`/?${params.toString()}#trend-search`);
   };
 
   const openSignup = () => {
@@ -291,32 +291,6 @@ export default function TrendLandingPage({
                 </div>
               )}
             </article>
-          </div>
-        </section>
-
-        <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
-          <div className="mx-auto max-w-6xl">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-[12px] font-semibold text-[#0F6B3A]">AI 도구 · 모델</p>
-                <h2 id="weekly-ranking-heading" className="mt-2 text-[clamp(1.55rem,3.5vw,2.4rem)] font-semibold tracking-[-0.045em]">지난주 전체 순위</h2>
-              </div>
-              <div className="text-[13px] leading-relaxed text-[#4F5A56]">
-                <p>{weeklyPeriod} · 한국시간</p>
-                <p>{weeklyReady ? "마지막 관측: " + formatWeeklyDate(weekly.lastObservedAt, true) : "마지막 관측: 확인되지 않음"}</p>
-              </div>
-            </div>
-            {weeklyReady ? (
-              <ol className="mt-5 overflow-hidden rounded-[24px] border border-[#E7ECE8] bg-white">{weekly.entries.map((item) => <WeeklyRow key={item.slug} item={item} />)}</ol>
-            ) : <p className="mt-4 text-[14px] text-[#4F5A56]">해당 주에 검증된 공개 순위가 없습니다. 아래에서 등록된 도구 자체는 찾아볼 수 있습니다.</p>}
-            <details className="mt-4 rounded-xl border border-[#E7ECE8] bg-white px-4 text-[13px] text-[#4F5A56]">
-              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#0F6B3A]">순위는 어떻게 집계하나요?</summary>
-              <div className="space-y-2 pb-4 leading-relaxed">
-                <p>직전 월요일부터 일요일까지 한국시간 기준으로 집계합니다. 한 도구가 같은 출처에서 하루 여러 번 관측돼도 1회만 세며, 출처×날짜 관측 수가 같으면 공동 순위로 표시합니다.</p>
-                <p>매주 월요일에 집계 대상 기간이 바뀝니다. 수집이 늦게 들어온 신호는 이후 집계에 반영될 수 있습니다. 브릭로그가 추적하는 공개 신호 기준이며 사용자 수, 성능, 시장 점유율 순위는 아닙니다.</p>
-                {weeklyReady ? <p>이번 집계에 반영된 출처: {weekly.sources.map((id) => WEEKLY_SOURCE_LABELS[id] || id).join(", ")}</p> : null}
-              </div>
-            </details>
           </div>
         </section>
 
@@ -431,6 +405,32 @@ export default function TrendLandingPage({
 
         <LandingFaqSection />
 
+        <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
+          <div className="mx-auto max-w-6xl">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-semibold text-[#0F6B3A]">AI 도구 · 모델</p>
+                <h2 id="weekly-ranking-heading" className="mt-2 text-[clamp(1.55rem,3.5vw,2.4rem)] font-semibold tracking-[-0.045em]">지난주 전체 순위</h2>
+              </div>
+              <div className="text-[13px] leading-relaxed text-[#4F5A56]">
+                <p>{weeklyPeriod} · 한국시간</p>
+                <p>{weeklyReady ? "마지막 관측: " + formatWeeklyDate(weekly.lastObservedAt, true) : "마지막 관측: 확인되지 않음"}</p>
+              </div>
+            </div>
+            {weeklyReady ? (
+              <ol className="mt-5 overflow-hidden rounded-[24px] border border-[#E7ECE8] bg-white">{weekly.entries.map((item) => <WeeklyRow key={item.slug} item={item} />)}</ol>
+            ) : <p className="mt-4 text-[14px] text-[#4F5A56]">해당 주에 검증된 공개 순위가 없습니다. 아래에서 등록된 도구 자체는 찾아볼 수 있습니다.</p>}
+            <details className="mt-4 rounded-xl border border-[#E7ECE8] bg-white px-4 text-[13px] text-[#4F5A56]">
+              <summary className="flex min-h-[44px] cursor-pointer items-center font-semibold text-[#0F6B3A]">순위는 어떻게 집계하나요?</summary>
+              <div className="space-y-2 pb-4 leading-relaxed">
+                <p>직전 월요일부터 일요일까지 한국시간 기준으로 집계합니다. 한 도구가 같은 출처에서 하루 여러 번 관측돼도 1회만 세며, 출처×날짜 관측 수가 같으면 공동 순위로 표시합니다.</p>
+                <p>매주 월요일에 집계 대상 기간이 바뀝니다. 수집이 늦게 들어온 신호는 이후 집계에 반영될 수 있습니다. 브릭로그가 추적하는 공개 신호 기준이며 사용자 수, 성능, 시장 점유율 순위는 아닙니다.</p>
+                {weeklyReady ? <p>이번 집계에 반영된 출처: {weekly.sources.map((id) => WEEKLY_SOURCE_LABELS[id] || id).join(", ")}</p> : null}
+              </div>
+            </details>
+          </div>
+        </section>
+
         <section id="trend-search" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
           <div className="mx-auto max-w-5xl">
             <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">AI 트렌드</p>
@@ -454,7 +454,7 @@ export default function TrendLandingPage({
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="도구·모델 이름을 검색하세요"
-                    className="h-12 flex-1 border-0 bg-transparent px-1 text-[17px] text-[#111111] outline-none placeholder:text-[#8A948F] md:text-[19px]"
+                    className="h-12 min-w-0 flex-1 border-0 bg-transparent px-1 text-[17px] text-[#111111] outline-none placeholder:text-[#8A948F] md:text-[19px]"
                   />
                   <button
                     type="submit"
@@ -493,7 +493,7 @@ export default function TrendLandingPage({
                       <div className="rounded-[24px] border border-dashed border-[#DCE3DF] bg-[#FAFCFB] px-4 py-4">
                         <p className="text-[15px] font-semibold text-[#111111]">
                           아직 BRICLOG Trend에 등록되지 않았습니다.
-                        </p>
+                        </p><Link href={createFromQueryHref} onClick={() => stashLandingCreateIntent({ create: "blog", topic: query.trim() })} className="mr-2 mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white">이 주제로 글 만들기</Link>
                         <a
                           href={trendRequestHref}
                           className="mt-3 inline-flex min-h-[40px] items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111]"
@@ -503,7 +503,13 @@ export default function TrendLandingPage({
                       </div>
                     )}
                   </div>
-                ) : null}
+                ) : (
+                  <div className="flex flex-wrap gap-2 border-t border-[#EEF2EF] px-4 py-3 sm:px-6" aria-label="등록 도구 바로가기">
+                    {[...items].sort((a, b) => a.name.localeCompare(b.name)).slice(0, 8).map((item) => (
+                      <Link key={item.slug} href={"/trend/" + item.slug} className="inline-flex min-h-[44px] items-center rounded-full border border-[#E7ECE8] px-3 text-[13px] font-semibold hover:border-[#087B42]">{item.name}</Link>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] leading-[1.7] text-[#5F6B66]">
                 <span>
