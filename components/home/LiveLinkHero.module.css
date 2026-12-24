@@ -95,3 +95,13 @@
 @keyframes initialSpin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.loadingHeader{min-height:66px}.loadingHero{min-height:calc(100svh - 66px)}.loadingPreview{min-height:230px;padding:18px;gap:12px}.loadingPreview span{height:38px}.loadingPreview span:nth-child(3){height:80px}.loadingStatus{margin-top:24px}}
 @media(prefers-reduced-motion:reduce){.loadingStatus span{animation:none}}
+
+/* Compact proof of the response-to-action loop; no simulated AI claims. */
+.nextAction{margin:8px 0 11px;padding:12px 13px;background:#f5faf4;border:1px solid #d1e5d0;border-left:3px solid #00864c;border-radius:9px;min-width:0}
+.nextActionMeta{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#006b42;font-size:12px;font-weight:750}
+.nextActionMeta small{font-size:10px;font-weight:600;color:#53635b}
+.nextAction p{font-size:11px;color:#46594e;margin:5px 0 2px;line-height:1.4}
+.nextAction strong{display:block;font-size:14px;line-height:1.45;font-weight:750;letter-spacing:-.02em;color:#152f28}
+.nextReview{display:block;margin-top:6px;font-size:11px;color:#46594e;line-height:1.45}
+@media(max-width:400px){.nextAction{padding:10px 11px}.nextActionMeta{font-size:11px}}
+@media(min-width:1024px){.hero:not(.loadingHero) .wrap{padding-top:clamp(56px,4.6vw,72px);padding-bottom:48px}}
