@@ -201,7 +201,14 @@ try{
   badChoice=true;
   const invalid=await send({ai:true});
   assert.equal(invalid.mode,'fallback');
-  assert.deepEqual(invalid.items,basic.items);
+  // The fallback is the same deterministic recommendation/evidence fields.
+  // The measured asOf and the future equal-time review deliberately advance.
+  const stable=item=>{const {asOf,compareAsOf,...measurement}=item.measurement;return {...item,measurement}};
+  assert.deepEqual(invalid.items.map(stable),basic.items.map(stable));
+  for(const item of invalid.items){
+    assert.equal(item.measurement.asOf,invalid.asOf);
+    assert.equal(item.measurement.compareAsOf,new Date(Date.parse(invalid.asOf)+7*86400000).toISOString());
+  }
   state.client=null;
   assert.equal((await send({ai:true})).mode,'fallback');
   const beforeLimit=reads.length;

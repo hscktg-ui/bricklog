@@ -41,10 +41,20 @@ function Card({item,qa,admin,jump,disabled,mixed}){
     </div>
     <h4>{title}</h4>
     <strong>{item.headline}</strong>
-    <small className={css.why}>{item.evidence}</small>
+    <small className={css.why}>{item.measurement?.baselineState==='no_record'?'수집 집계 기준: ':''}{item.evidence}</small>
     <p>{item.detail}</p>
     <div className={css.check}>
-      <b>{day(item.review)} 확인 · {item.measure} 현재 {item.baseline.toLocaleString('ko-KR')}건</b>
+      <b>{item.measurement?.baselineState==='no_record'
+        ?item.measure+' · 기록 없음'
+        :item.measure+' · '+item.baseline.toLocaleString('ko-KR')+'건'}</b>
+      {item.measurement?.periodKind==='kst_7d'?<>
+        <small>기준 {day(item.measurement.start)}–{day(item.measurement.end)} · {time(item.measurement.asOf)}까지 (한국시간)</small>
+        <small>{day(item.measurement.reviewOn)} {time(item.measurement.compareAsOf)} 확인 · {day(item.measurement.nextStart)}–{day(item.measurement.nextEnd)} 동일 지표{item.measurement.channel?'·같은 경로':''}</small>
+      </>:item.measurement?.periodKind==='rolling_30d_pending'?<>
+        <small>기준 최근 30일 · {time(item.measurement.asOf)} 현재 남은 미답변</small>
+        <small>답변 등록 뒤 오늘 같은 지점의 미답변 수 재확인</small>
+      </>:<small>{day(item.review)} 확인 · 상세 집계 기간 미확인</small>}
+      {item.measurement?.baselineState==='no_record'&&<small>수집 기록이 없어 실제 반응 0건이라고 단정할 수 없어요.</small>}
       <p>{item.followUp}</p>
     </div>
     {!qa&&target==='share'&&item.script&&<Invitation item={item} disabled={disabled}/>}

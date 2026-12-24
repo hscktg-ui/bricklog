@@ -75,6 +75,7 @@
 .card .why {display:block;border-left:2px solid #9ac9b4;padding-left:8px;font-size:13px}
 .card .check {margin-top:auto;padding:11px 12px;background:#f4f7f5;border-radius:10px;font-size:13px}
 .check b {display:block;margin-bottom:3px;color:var(--sales-accent)}
+.check small {display:block;margin-bottom:3px;color:#4b6359;line-height:1.55}
 .board .link {display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;margin-top:3px}
 .board .invite {border-top:1px solid #dbe6df;padding:2px 0}
 .invite summary {font-size:13px;color:var(--sales-accent);font-weight:650;cursor:pointer;padding:10px 0}
