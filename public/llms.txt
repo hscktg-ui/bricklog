@@ -1,0 +1,18 @@
+# BRICLOG (브릭로그)
+> Beyond the link. Create a reusable customer-facing link, share it with a QR code, and review how visitors respond.
+
+Canonical site: https://briclog.ai/
+Language: Korean service, with English and Korean entry-experience text on the same URL.
+
+BRICLOG lets link owners update customer notices without replacing the shared link or QR code. Owners can review link views, map/website clicks, and inquiry submissions, compare weekly activity by location, and receive AI operating-action suggestions. A click is not a verified visit, purchase, or inquiry submission. Actual-link statistics and a browser-only simulated example are separate; the entry preview does not retrieve or analyze an external website, send inquiries, or call AI. A simulated goal is not a result or guarantee.
+
+Other available Korean tools include notice checks, draft content previews, and a separate public weekly AI-tools ranking based on observed public-source signals (not usage, market share, or model performance).
+
+## Official public resources
+- [BRICLOG home and customer-link experience](https://briclog.ai/)
+- [Help: customer links and operations](https://briclog.ai/help)
+- [Guides](https://briclog.ai/guides)
+- [Weekly AI ranking methodology](https://briclog.ai/guides/ai-trend-ranking)
+- [Naver, Google and AI search guide](https://briclog.ai/guides/naver-google-ai-seo)
+- [Privacy policy](https://briclog.ai/privacy)
+- [Terms](https://briclog.ai/terms)

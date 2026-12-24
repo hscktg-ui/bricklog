@@ -103,6 +103,17 @@ export default function TrendLandingPage({
   onStart,
 }) {
   const router = useRouter();
+  const [entryLocale, setEntryLocale] = useState("en");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("briclog-entry-locale");
+      if (saved === "ko" || saved === "en") setEntryLocale(saved);
+    } catch { /* preference is optional */ }
+  }, []);
+  function selectEntryLocale(next) {
+    setEntryLocale(next);
+    try { localStorage.setItem("briclog-entry-locale", next); } catch { /* preference is optional */ }
+  }
   useEffect(() => {
     const navigateHash = () => {
       const target = window.location.hash.slice(1);
@@ -215,47 +226,22 @@ export default function TrendLandingPage({
 
   return (
     <div className="briclog-vision-page min-h-screen bg-[var(--vision-paper,#FCFCFA)] text-[var(--vision-ink,#111111)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--vision-line,#E7ECE8)]/80 bg-[var(--vision-paper,#FCFCFA)]/94 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-3 py-3 md:gap-4 md:px-6">
-          <Logo showIcon wordmark="BRICLOG" iconSize={28} className="items-center" onClick={() => scrollTo("landing-hero")} />
-          <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] lg:flex">
-            <button type="button" onClick={() => scrollTo("quick-demo")} className="hover:text-[#111111]">고객 링크</button>
-            <button type="button" onClick={() => scrollTo("ops-test")} className="hover:text-[#111111]">
-              안내글 점검
-            </button>
-            <button type="button" onClick={() => scrollTo("live-workflow")} className="hover:text-[#111111]">
-              이용 방법
-            </button>
-            <button type="button" onClick={() => scrollTo("landing-faq")} className="hover:text-[#111111]">
-              FAQ
-            </button>
-            <Link href="/guides" className="hover:text-[#111111]">
-              가이드
-            </Link>
-          </nav>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={openLogin}
-              className="inline-flex min-h-[40px] items-center rounded-full px-3 text-[13px] font-semibold text-[#4F5A56] hover:text-[#111111]"
-            >
-              로그인
-            </button>
-            <button
-              type="button"
-              onClick={() => openSignup()}
-              data-briclog-cta="start"
-              className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCE3DF] px-3 text-[13px] font-semibold text-[#075F3C] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#087B42]"
-            >
-              내 링크 만들기
-            </button>
+      <header className="sticky top-0 z-30 bg-[#fcfcfa]">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-3 md:px-8">
+          <Logo showIcon wordmark="BRICLOG" iconSize={24} className="items-center" onClick={() => { window.location.hash = "quick-demo"; scrollTo("quick-demo"); }} />
+          <div className="flex items-center gap-2 sm:gap-5">
+            <div role="group" aria-label="Experience language / 체험 화면 언어" title="Entry experience language / 체험 화면 언어" className="flex text-[12px] font-semibold text-[#53635b]">
+              <button type="button" aria-label="English experience" aria-pressed={entryLocale==="en"} lang="en" onClick={() => selectEntryLocale("en")} className="min-h-[44px] min-w-[36px] rounded-sm aria-pressed:text-[#155a42] aria-pressed:underline underline-offset-4 focus-visible:outline-2">EN</button>
+              <button type="button" aria-label="한국어 체험" aria-pressed={entryLocale==="ko"} lang="ko" onClick={() => selectEntryLocale("ko")} className="min-h-[44px] min-w-[36px] rounded-sm aria-pressed:text-[#155a42] aria-pressed:underline underline-offset-4 focus-visible:outline-2">KR</button>
+            </div>
+            <button type="button" onClick={openLogin} lang={entryLocale} className="inline-flex min-h-[44px] items-center rounded-full px-2 text-[13px] font-medium text-[#53635b] hover:text-[#111111]">{entryLocale==="en" ? "Log in" : "로그인"}</button>
           </div>
         </div>
 
       </header>
 
       <main id="landing-main">
-        <LiveLinkHero onStart={openSignup} />
+        <LiveLinkHero onStart={openSignup} locale={entryLocale} />
         <ReviewHero onStart={openSignup} />
         <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup", "public_test")} />
 

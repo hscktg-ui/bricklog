@@ -181,3 +181,60 @@
 .linkLabel{font-size:14px}
 .linkInputWrap input{font-size:16px}
 @media(max-width:760px){.linkInputWrap input,.linkInputWrap .quickPrimary{min-height:48px;font-size:16px}.linkResultGrid small,.quickNote{font-size:12px}.linkResultGrid strong{font-size:13px}.copy .summary{font-size:15px}.copy .foot{font-size:11px}.quickTextLink{min-height:44px}}
+
+/* Quiet entry — deliberately one line, one field, one next action. */
+.quietHero,.loadingHero{--ink:#171d19;--green:#155a42;--paper:#fcfcfa;--muted:#53635b;--line:#dde4dc;background:var(--paper)}
+.quietScreen{min-height:calc(100svh - 68px);display:grid;place-items:center;width:100%;padding:clamp(28px,6vh,72px) 24px;scroll-margin-top:68px;position:relative}
+.quietCenter{width:min(100%,660px);text-align:center;transform:translateY(-3.5vh)}
+.quietCenter h1,.quietResult h1{font-size:clamp(28px,4.4vw,64px);font-weight:620;letter-spacing:-.07em;line-height:1.24;margin:0;color:var(--ink);word-break:keep-all}
+.quietCenter h1 em{font-style:normal;color:var(--green)}
+.quietForm{margin:38px auto 0;max-width:510px;text-align:left}
+.quietInput{display:flex;align-items:center;border-bottom:1px solid #749886;gap:12px;min-height:58px}
+.quietInput:focus-within{border-color:#155a42;box-shadow:0 1px 0 #155a42}
+.quietInput input{min-width:0;flex:1;background:transparent;border:0;outline:none;padding:14px 2px;font-size:16px;line-height:1.6;color:var(--ink)}
+.quietInput input::placeholder{color:#65716b}
+.quietInput button{flex:none;display:grid;place-items:center;width:48px;height:48px;font-size:28px;line-height:1;color:#155a42;border-radius:50%;transition:background .15s}
+.quietInput button:hover{background:#e3eee7}
+.quietNote,.quietLoading{font-size:12px;line-height:1.65;color:var(--muted);margin:13px 0 0}
+.quietLoading{margin-top:34px;text-align:center}
+.quietVisuallyHidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.quietSupport{width:min(100% - 48px,1120px);margin:auto;padding:30px 0 44px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.7}
+.quietSupport>div{display:flex;flex-wrap:wrap;gap:0 24px;margin:12px 0 8px}
+.quietSupport a{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-weight:650;text-underline-offset:4px}
+.quietSupport a:hover{text-decoration:underline}
+.quietSupport small{font-size:12px}
+.quietResult{width:min(100%,760px);margin:auto;scroll-margin-top:68px}
+.quietBack{font-size:14px;color:var(--green);min-height:44px;margin:0 0 25px}
+.quietKicker{font-size:13px;font-weight:650;color:var(--green);letter-spacing:.07em;margin:0 0 16px}
+.quietResult h1{font-size:clamp(29px,4.6vw,57px);max-width:700px}
+.quietResult h1:focus{outline:none}
+.quietHost{font-size:13px;color:var(--muted);margin:15px 0 32px;overflow-wrap:anywhere}
+.quietMetrics{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0}
+.quietMetrics small,.quietMetrics strong{display:block}
+.quietMetrics small{font-size:12px;color:var(--muted);line-height:1.5}
+.quietMetrics strong{font-size:clamp(25px,4vw,43px);font-weight:560;letter-spacing:-.045em;margin-top:8px;font-variant-numeric:tabular-nums}
+.quietMetrics strong span{color:var(--green)}
+.quietDisclaimer{color:var(--muted);font-size:12px;line-height:1.7;margin:16px 0 25px;max-width:670px}
+.quietNext{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:22px;padding:10px 20px;background:var(--green);color:white;border-radius:4px;font-size:15px;font-weight:650;min-width:195px}
+.quietNext:hover{background:#0c4832}
+@media(max-width:760px){.quietCenter{transform:translateY(-5vh)}.quietScreen{padding:26px 24px}.quietCenter h1{font-size:clamp(27px,7.6vw,47px)}.quietForm{margin-top:28px}.quietMetrics{gap:16px;padding:15px 0}.quietBack{margin-bottom:18px}.quietHost{margin-bottom:22px}.quietDisclaimer{margin-bottom:18px}.quietNext{width:100%}.quietSupport{width:calc(100% - 48px)}}
+@media(max-width:350px){.quietScreen{padding-inline:18px}.quietCenter h1{font-size:26px}.quietMetrics{gap:12px}.quietNote{font-size:11px}}
+
+.quietCenter h1{font-weight:760}
+.quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:clamp(43px,8vw,110px);font-weight:820;letter-spacing:-.072em;line-height:1.02;white-space:nowrap}
+.quietScreen .quietCenter{width:min(100%,900px)}
+.quietScreen[lang=en] .quietResult h1{font-size:clamp(36px,5.5vw,76px);line-height:1.06;letter-spacing:-.06em;word-break:normal}
+@media(max-width:760px){.quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:clamp(43px,12vw,88px)}.quietScreen[lang=en] .quietResult h1{font-size:clamp(32px,9vw,55px)}}
+@media(max-width:350px){.quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:40px}}
+
+.quietAccountNote{display:block;color:var(--muted);font-size:12px;line-height:1.55;margin-top:10px}
+
+.quietDescription{font-size:clamp(13px,1.5vw,17px);line-height:1.55;color:var(--muted);margin:14px 0 0;font-weight:450;letter-spacing:-.015em}
+
+/* Korean companion type is intentionally calm; the English brand headline stays Geist. */
+.quietScreen[lang=ko]{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+.quietScreen .quietCenter h1[lang=en]{font-family:var(--font-geist-sans),sans-serif}
+.quietScreen[lang=ko] .quietDescription{font-size:clamp(14px,1.3vw,17px);font-weight:500;line-height:1.65;letter-spacing:-.025em}
+.quietScreen[lang=ko] .quietNote,.quietScreen[lang=ko] .quietDisclaimer{font-size:13px;font-weight:450;line-height:1.65;letter-spacing:-.018em}
+.quietScreen[lang=ko] .quietInput input{letter-spacing:-.015em;font-weight:450}
+.quietScreen[lang=ko] .quietResult h1{letter-spacing:-.045em;font-weight:700;line-height:1.27}
