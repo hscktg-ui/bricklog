@@ -40,16 +40,16 @@ export default function SeoDiscoverabilityHero({
     .slice(0, 10);
   return (
     <section id="briclog-seo-intro" className="sr-only" aria-label="브릭로그 서비스 소개">
-      <h2>{BRAND_META_TITLE_KO} — 지점별 매장 정보와 AI 원고 검수</h2>
+      <h2>{BRAND_META_TITLE_KO} — 안내글 점검과 AI 원고 검토</h2>
       <p>{BRAND_META_DESCRIPTION}</p>
       <p>
-        현재 운영 조건과 예전 공지의 가격·결제·예약 안내를 비교하고, 수정 승인과 실제 반영 확인을 구분해 관리합니다. 주간 AI 랭킹은 트렌드 메뉴에서 확인하세요.
+        카페 메뉴판, 수업 공지, 쇼핑몰 배송 안내, 모임 회비를 예시로 살펴보세요. 내 글을 붙여 넣어 기본 검사를 해볼 수 있습니다.
       </p>
       <p lang="en">{BRAND_META_DESCRIPTION_EN}</p>
       <h2>브랜드 콘텐츠 미리보기</h2>
       <p>
         브랜드명·지역·주제를 입력하면 블로그·스마트플레이스·인스타 미리보기를 받을 수 있습니다.
-        마음에 들면 가입 후 작업실에서 전체 초안과 운영 기록을 이어가세요.
+        가입 후 작업실에서 새 초안을 만들고 글을 검토할 수 있습니다.
       </p>
       <h2>주간 AI 랭킹</h2>
       <p>한국시간 직전 월요일부터 일요일까지의 공개 관측을 바탕으로 집계합니다. 사용자 수·시장 점유율 순위는 아닙니다.</p>

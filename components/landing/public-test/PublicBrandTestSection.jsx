@@ -4,17 +4,12 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import {
   PUBLIC_TEST_HERO,
   PUBLIC_TEST_SIGNUP_UNLOCKS,
-  PUBLIC_TEST_RESULT_SIGNUP_CTA,
 } from "@/lib/brand/copy";
 import {
   PUBLIC_TEST_QUOTA_EXCEEDED,
   PUBLIC_TEST_QUOTA_SIGNUP_HEADLINE,
-  PUBLIC_TEST_QUOTA_SIGNUP_SUB,
-  PUBLIC_TEST_QUOTA_SIGNUP_CTA,
-  PUBLIC_TEST_TOPIC_HINT,
   PUBLIC_TEST_SAMPLE_BADGE,
   PUBLIC_TEST_CHANNEL_HEADLINE,
-  PUBLIC_TEST_SIGNUP_GAP_HEADLINE,
 } from "@/lib/publicTest/publicTestConfig";
 import {
   getNextPublicTestSampleIndex,
@@ -23,7 +18,7 @@ import { getPublicTestSampleByIndex, PUBLIC_TEST_SAMPLES } from "@/lib/publicTes
 import {
   resolvePublicTestFormPrefill,
 } from "@/lib/publicTest/resolvePublicTestFormPrefill";
-import { savePublicTestFormCache } from "@/lib/publicTest/publicTestFormCache";
+import { clearPublicTestFormCache, savePublicTestFormCache } from "@/lib/publicTest/publicTestFormCache";
 import {
   bumpLocalPublicTestQuota,
   getLocalPublicTestQuota,
@@ -55,7 +50,7 @@ function QuotaSignupPanel({ onSignup }) {
         {PUBLIC_TEST_QUOTA_SIGNUP_HEADLINE}
       </p>
       <p className="text-[12px] leading-relaxed text-[var(--vision-muted)]">
-        {PUBLIC_TEST_QUOTA_SIGNUP_SUB}
+        가상 예시는 계속 볼 수 있습니다. 가입하면 작업실에서 안내글을 검수하거나 새 초안을 만들 수 있습니다.
       </p>
       <ul className="space-y-1.5 text-[12px] text-[var(--vision-muted)]">
         {PUBLIC_TEST_SIGNUP_UNLOCKS.slice(0, 3).map((item) => (
@@ -72,7 +67,7 @@ function QuotaSignupPanel({ onSignup }) {
         onClick={onSignup}
         className={`${VISION_CTA_ACCENT} w-full min-h-[48px]`}
       >
-        <span>{PUBLIC_TEST_QUOTA_SIGNUP_CTA}</span>
+        <span>무료로 작업실 시작하기</span>
       </button>
     </div>
   );
@@ -141,6 +136,18 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
     }, 400);
     return () => window.clearTimeout(timer);
   }, [brandName, region, topic, sampleReady, activeSample?.id]);
+
+  const clearInputs = () => {
+    if (loading) return;
+    clearPublicTestFormCache({ includeSignup: true });
+    setBrandName("");
+    setRegion("");
+    setTopic("");
+    setPrefillSource("cleared");
+    setResult(null);
+    setError(null);
+    setChannelTab("blog");
+  };
 
   const cycleSample = () => {
     setSampleIdx((idx) => {
@@ -243,7 +250,9 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
   };
 
   const signup = (source = "public_test") => {
-    if (!isExample) stashPublicTestDraftForSignup({ brandName, region, topic });
+    if (!isExample && brandName.trim() && region.trim() && topic.trim()) {
+      stashPublicTestDraftForSignup({ brandName, region, topic });
+    }
     recordSignupIntent(source);
     onSignup?.("signup");
   };
@@ -300,14 +309,14 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
           <h2 className="mt-4 text-[clamp(1.75rem,4vw,2.25rem)] font-semibold leading-[1.12] tracking-tight text-[var(--vision-ink)]">
             {PUBLIC_TEST_HERO.headline}
             <span className="block text-[var(--vision-muted)]">
-              {PUBLIC_TEST_HERO.headlineBreak}
+              AI 초안 미리보기
             </span>
           </h2>
           <p className="mt-5 text-[17px] leading-relaxed text-[var(--vision-muted)]">
-            {PUBLIC_TEST_HERO.sub}
+            블로그 글과 플레이스 공지, 인스타 캡션에 쓸 문장을 미리 살펴보세요.
           </p>
           <p className="mt-6 hidden text-[14px] leading-relaxed text-[var(--vision-muted)]/80 md:block">
-            {PUBLIC_TEST_HERO.signupPhilosophy}
+            가입 후에는 작업실에서 새 초안을 만들고 기존 공지와 운영 기준을 대조할 수 있습니다.
           </p>
           {quota.remaining > 0 ? (
             <p className="mt-4 text-[13px] text-[var(--vision-muted)]">
@@ -317,7 +326,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
         </div>
 
         <div className="w-full max-w-xl justify-self-center lg:justify-self-end">
-          {sampleReady ? (
+          {sampleReady && (brandName || region || topic) ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <p className="flex-1 rounded-xl border border-[var(--vision-line)] bg-[var(--vision-panel-bg)] px-3 py-2.5 text-[13px] text-[var(--vision-muted)]">
                 <span className="font-semibold text-[var(--vision-ink)]">
@@ -339,9 +348,17 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                 {prefillSource === "query"
                   ? "트렌드 화면에서 고른 주제를 폼에 먼저 넣어 두었어요"
                   : prefillSource === "cache"
-                  ? "이 브라우저에 저장된 마지막 입력을 불러왔어요"
+                  ? "현재 탭에 임시 보관한 입력을 불러왔어요"
                   : isExample ? "아래 입력을 바꾸면 내 매장의 초안을 만들 수 있어요." : "가격이나 결제 방식 등 확정된 조건을 주제에 넣어 주세요."}
               </p>
+              <button
+                type="button"
+                onClick={clearInputs}
+                disabled={loading || !(brandName || region || topic)}
+                className="min-h-[44px] shrink-0 px-1 text-[12px] font-semibold text-[var(--vision-muted)] hover:underline disabled:opacity-50"
+              >
+                현재 탭 입력 지우기
+              </button>
               <button
                 type="button"
                 onClick={cycleSample}
@@ -396,9 +413,20 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                 className={VISION_INPUT}
               />
               <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--vision-muted)]">
-                {PUBLIC_TEST_TOPIC_HINT}
+                확정한 가격이나 예약 조건을 함께 적으면 더 구체적인 초안을 만들 수 있습니다.
               </p>
             </label>
+
+            <p className="mt-4 text-[12px] leading-relaxed text-[var(--vision-muted)]">
+              입력은 현재 탭에 임시 보관됩니다. 맞춤 생성 시 입력을 AI에 보내며, 생성에 성공하면 브랜드명·지역·주제와 접속 정보가 서버에 기록됩니다.
+              개인정보나 비밀정보는 입력하지 마세요.{" "}
+              <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
+            </p>
+            {prefillSource === "cleared" && (
+              <p role="status" className="mt-2 text-[12px] text-[var(--vision-muted)]">
+                현재 탭의 입력을 지웠습니다. 서버 기록과 무료 횟수는 그대로입니다.
+              </p>
+            )}
 
             {error && error !== PUBLIC_TEST_QUOTA_EXCEEDED ? (
               <div role="alert" className={`${VISION_STATUS_NEUTRAL} mt-4 space-y-3 px-4 py-3`}>
@@ -540,7 +568,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                   {result.instant ? "가상 매장 예시입니다. 실제 상호와 조건을 입력하면 맞춤 초안을 만들 수 있습니다." : "미리보기에는 글의 일부만 표시됩니다. 발행 전에 가격과 운영 조건을 확인해 주세요."}
                 </p>
                 <p className="mt-2 text-center text-[12px] font-medium text-[var(--vision-accent)]">
-                  {PUBLIC_TEST_SIGNUP_GAP_HEADLINE}
+                  가입 후 작업실에서 할 수 있는 일
                 </p>
                 <ul className="mx-auto mt-4 max-w-sm space-y-2 text-[13px] text-[var(--vision-muted)]">
                   {PUBLIC_TEST_SIGNUP_UNLOCKS.map((item) => (
@@ -560,10 +588,10 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                   onClick={() => signup("public_test_result")}
                   className={`${VISION_CTA_ACCENT} min-h-[48px] w-full`}
                 >
-                  <span>{PUBLIC_TEST_RESULT_SIGNUP_CTA}</span>
+                  <span>무료로 작업실 시작하기</span>
                 </button>
                 <p className="mt-3 text-center text-[12px] text-[var(--vision-muted)]">
-                  {PUBLIC_TEST_HERO.signupSave}
+                  {result.instant ? "가상 브랜드 예시는 작업실에 저장되지 않습니다." : "가입 시 같은 탭에서 브랜드명·지역·주제를 다시 사용할 수 있습니다. 초안은 작업실에서 새로 만드세요."}
                 </p>
               </div>
             </div>
