@@ -147,7 +147,7 @@ function QuickExperience({ onStart }) {
         </div>
         {error && <p className={styles.linkError} id="briclog-link-error" role="alert">{error}</p>}
         {submitted && (
-        <div className={styles.linkResult} role="status" aria-live="polite" aria-atomic="true">
+        <div className={styles.linkResult} id="briclog-link-result" role="status" aria-live="polite" aria-atomic="true">
           <div className={styles.linkHost}><span>입력한 주소</span><strong>{scenario.host}</strong></div>
           <div className={styles.linkResultGrid}>
             <section><small>가상 기준값 · 최근 7일 예시</small><strong>조회 {scenario.views}회 · 문의 버튼 클릭 {scenario.clicks}회</strong></section>
@@ -157,7 +157,7 @@ function QuickExperience({ onStart }) {
           <p className={styles.linkDisclaimer}>주소 문자열을 바탕으로 만든 가상 예시입니다. 실제 문의 전송·AI 호출 없음. 조회와 클릭은 문의 접수·방문·구매가 아니며 기준값과 목표치는 예측이나 보장이 아닙니다.</p>
         </div>
         )}
-          <button type="submit" className={styles.quickPrimary} data-briclog-cta={submitted ? "start" : "experience"}>
+          <button type="submit" className={styles.quickPrimary} data-briclog-cta={submitted ? "start" : "experience"} aria-describedby={submitted ? "briclog-link-result" : "briclog-link-note"}>
             <span>{submitted ? "내 링크 만들기" : "가상 체험하기"}</span><span aria-hidden="true">→</span>
           </button>
       </form>
