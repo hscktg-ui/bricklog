@@ -81,8 +81,8 @@ async function photoData(file) {
   } finally { bitmap.close(); }
 }
 
-function Share({link}) {
-  const [source,setSource]=useState("direct");
+function Share({link,initialSource}) {
+  const [source,setSource]=useState(initialSource);
   const [copied,setCopied]=useState("");
   const [qrFailed,setQrFailed]=useState(false);
   const path="/live/"+encodeURIComponent(link.slug);
@@ -162,6 +162,15 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
   const [weekly,setWeekly]=useState(null);
   const [scope,setScope]=useState("");
   const firstLoad=useRef(true);
+  const [action,setAction]=useState(null);
+  useEffect(()=>{
+    if(!action)return;
+    const frame=requestAnimationFrame(()=>{
+      const el=document.getElementById('live-'+action.place);
+      if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true});}
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[action]);
   const [hub,setHub]=useState(null);
   const [confirmSave,setConfirmSave]=useState(null);
   const [links,setLinks]=useState(null),[selected,setSelected]=useState(idOf(initialId));
@@ -186,9 +195,15 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
     if(!result?.ok||!Array.isArray(result.links))throw Error("링크 목록을 읽을 수 없습니다.");
     if(firstLoad.current){
       firstLoad.current=false;
-      const slug=new URLSearchParams(window.location.search).get("link");
+      const query=new URLSearchParams(window.location.search);
+      const slug=query.get("link");
       const target=slug&&result.links.find(l=>l.slug===slug);
-      if(target){setSelected(idOf(target.store_id));setScope(target.slug);}
+      if(target){
+        setSelected(idOf(target.store_id));setScope(target.slug);
+        const place=query.get("action"),source=query.get("src");
+        if(place==="edit"||place==="inbox"||(place==="share"&&target.published))
+          setAction({slug,place,source:Object.hasOwn(SOURCES,source)?source:"direct",key:1});
+      }
       else if(slug)setError("이 계정에 해당 링크가 없습니다. 아래에서 지점을 선택하세요.");
     }
     setWeekly(result.weekly??null);setHub(result.hub??null);setLinks(result.links);setStale(false);return true;
@@ -203,17 +218,14 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
   },[onDirty,unsaved]);
   const clear=()=>{setConfirmSave(null);setError("");setMessage("");};
   const leave=()=>!busy.current&&(!unsaved||window.confirm("아직 저장하지 않은 입력을 닫을까요?"));
-  const jump=(place,slug)=>{
+  const jump=(place,slug,source)=>{
     const next=links?.find(l=>l.slug===slug);
     if(!next||disabled)return;
     if(idOf(next.store_id)!==chosen?.id){
       if(!leave())return;
       clear();setSelected(idOf(next.store_id));setEditor(null);setAnswers({});
     }
-    requestAnimationFrame(()=>{
-      const el=document.getElementById('live-'+place);
-      if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true});}
-    });
+    setAction(prev=>({slug,place,source:Object.hasOwn(SOURCES,source)?source:'direct',key:(prev?.key||0)+1}));
   };
   const update=patch=>{clear();setEditor({id:chosen.id,fields:{...draft,...patch}});};
   async function reload(){
@@ -323,7 +335,8 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
           </label>
           <span className={link?.published?css.badge:css.muted}>{!link?"새 링크":link.published?"공개 중":"비공개"}</span>
         </div>
-        {link?.published&&!stale&&<Share key={link.slug} link={link}/>}
+        {link?.published&&!stale&&<Share key={link.slug+':'+(action?.key||0)} link={link}
+          initialSource={action?.slug===link.slug&&action.place==='share'?action.source:'direct'}/>}
         <section id="live-edit" tabIndex={-1} className={css.panel}>
           <div className={css.row}><h3>{link?"안내 수정":"고객 안내 만들기"}</h3>
             {link&&<small>최근 저장 {localTime(link.updated_at)}</small>}
