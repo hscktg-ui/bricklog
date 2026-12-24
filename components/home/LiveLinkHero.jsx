@@ -93,20 +93,20 @@ export default function LiveLinkHero({ onStart }) {
     <section id="landing-hero" className={styles.hero} aria-labelledby="live-hero-title">
       <div className={styles.wrap}>
         <div className={styles.copy}>
-          <p className={styles.eyebrow}>BRICLOG <span /> 살아있는 링크</p>
+          <p className={styles.eyebrow}><span aria-hidden="true" className={styles.brick} /> BRICLOG <span className={styles.divider} aria-hidden="true" /> LIVE LINK</p>
           <h1 id="live-hero-title">한 번 만든 링크,<br /><em>계속 쌓이는 결과.</em></h1>
-          <p className={styles.summary}>주소와 QR은 그대로, 고객 안내만 새롭게. 조회·지도 클릭·문의 접수를 지점과 경로별로 확인하고 주간 분석으로 다음 행동을 정하세요.</p>
+          <p className={styles.summary}>주소와 QR은 그대로, 고객 안내는 최신으로. 조회·지도 클릭·문의를 확인하고 다음 행동을 정하세요.</p>
           <div className={styles.actions}>
-            <button type="button" onClick={onStart} className={styles.primary} data-briclog-cta="start">무료 작업실 시작 <span aria-hidden="true">→</span></button>
+            <button type="button" onClick={onStart} className={styles.primary} data-briclog-cta="start">무료로 시작하기 <span aria-hidden="true">→</span></button>
             <a href="#live-example" className={styles.secondary}>가입 없이 체험하기 <span aria-hidden="true">↓</span></a>
           </div>
-          <p className={styles.foot}>베타 기간 무료 · 로그인 후 작업실의 고객 링크 메뉴에서 시작</p>
-          <a className={styles.caseLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer">실제 운영 사례 · 그랩앤고플라워 (통계 제외) ↗</a>
+          <p className={styles.foot}>베타 기간 무료 · 로그인 후 작업실에서 고객 링크 만들기</p>
+          <a className={styles.caseLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer"><span><strong>실제 운영 사례</strong><small>그랩앤고플라워 · 통계 수집 없이 보기</small></span><span aria-hidden="true">↗</span></a>
         </div>
         <div id="live-example" className={styles.demo}>
           <div className={styles.demoTop}>
             <div><p className={styles.micro}>살아있는 링크 체험</p><h2>한 주소, 언제나 최신 안내</h2></div>
-            <span className={styles.badge}>가상 예시</span>
+            <span className={styles.badge}><span aria-hidden="true" /> 가상 예시</span>
           </div>
           <div className={styles.choices} role="group" aria-label="업종별 링크 예시">
             {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
@@ -114,12 +114,12 @@ export default function LiveLinkHero({ onStart }) {
           <LinkDemo key={sample.slug} sample={sample} />
         </div>
       </div>
-      <div className={styles.flow} id="live-workflow">
+      <div className={styles.flowHeading} id="live-workflow"><p className={styles.micro}>하나의 링크, 세 가지 변화</p><h2>공유가 끝이 아니라 시작.</h2></div><div className={styles.flow}>
         {[
           ["01","공유","같은 주소와 QR로 고객에게 최신 안내를 전달하세요."],
           ["02","확인","조회·지도 클릭·문의 접수를 지점과 경로별로 구분해 확인하세요."],
           ["03","개선","주간 비교와 AI 운영 제안을 참고해 다음 안내를 준비하세요."],
-        ].map(([num, title, detail]) => <article key={num}><span>{num}</span><h2>{title}</h2><p>{detail}</p></article>)}
+        ].map(([num, title, detail]) => <article key={num}><span>{num}</span><h3>{title}</h3><p>{detail}</p></article>)}
       </div>
     </section>
   );
