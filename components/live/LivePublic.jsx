@@ -191,7 +191,8 @@ function AllStores({ qa }) {
   const suffix = useSyncExternalStore(noopSubscribe, () => {
     const query = new URLSearchParams(window.location.search);
     const out = new URLSearchParams();
-    if (query.get("src")) out.set("src", query.get("src"));
+    const src = query.get("src") || query.get("utm_source");
+    if (["naver","kakao","instagram","qr","blog","other"].includes(src)) out.set("src", src);
     if (qa) out.set("qa", query.get("qa") || "1");
     return out.size ? "?" + out.toString() : "";
   }, () => qa ? "?qa=1" : "");

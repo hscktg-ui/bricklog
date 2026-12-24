@@ -85,9 +85,10 @@ function Share({link,admin}) {
   const [copied,setCopied]=useState("");
   const [qrFailed,setQrFailed]=useState(false);
   const path="/live/"+encodeURIComponent(link.slug);
-  const href=path+(source==="direct"?"":"?src="+source);
+  const suffix=source==="direct"?"":"?src="+source;
+  const href=path+suffix;
   const qr="/api/live/qr?slug="+encodeURIComponent(link.slug);
-  const qa=path+"?qa=1";
+  const qa=href+(suffix?"&":"?")+"qa=1";
   const sharePath=(label,url)=><div className={css.shareRow}>
     <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
     <button type="button" className={css.sub} onClick={async()=>{
@@ -107,8 +108,8 @@ function Share({link,admin}) {
         </label>
         <div className={css.path}>{href}</div>
         {sharePath("고객 화면 열기",href)}
-        {isFixed(link)&&sharePath("전체 지점 보기","/live/grabgo")}
-        {admin&&sharePath("테스트 화면 열기",qa)}
+        {isFixed(link)&&sharePath("전체 지점 보기","/live/grabgo"+suffix)}
+        {sharePath("테스트 화면 열기",qa)}
       </div>
       <div className={css.qr}>
         {qrFailed?<p>QR을 표시하지 못했습니다.</p>:<>
