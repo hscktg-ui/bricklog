@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
+import LiveManager from '@/components/live/LiveManager';
 import Logo from '@/components/Logo';
 import { profileNeedsSetup } from '@/lib/auth/profilePersonalization';
 import { isProfileAdmin } from '@/lib/auth/profileClient';
@@ -64,6 +65,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
         if(error||(data&&!Array.isArray(data.workspace?.stores)))throw Error();
         const stores=data?.workspace?.stores||[];
         setDB({stores,version:data?.version||0});pick(stores[0]?.id||'');
+        if(new URLSearchParams(window.location.search).get('live')==='1')view('링크');
       } catch {if(active)setError('저장된 운영 정보를 불러오지 못했습니다. 새로고침해 주세요. 기존 자료는 그대로 유지됩니다.');}
     }
     init();return()=>{active=false};
@@ -83,6 +85,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
   function clear(){setError('');setMsg('')}
   function leave(){return !busy&&(!dirty||window.confirm('저장하지 않은 입력을 닫을까요?'));}
   function go(next,s=store,d=null){
+    if(next==='링크'&&page==='링크')return;
     if(!leave())return;
     clear();change(false);pick(s?.id||'');setAI(false);setProof('');measure({});importRows([]);
     if(next==='기준')setEdit(s||empty());
@@ -213,8 +216,9 @@ export default function Operations({user,profile,onLogout,onProfile}){
       {busy||msg?<p className="bo-info" role="status">{busy?'처리 중입니다…':msg}</p>:null}
       {!db&&!error&&<p>지점 정보를 불러오는 중입니다…</p>}
       {db&&<fieldset disabled={busy} className="bo-fieldset"><div className="bo-tabs">
-        {[['홈','전체 현황'],['지점',admin?'지점별 원고':'내 원고'],['검수','원고 검수'],['기록','이력·성과']].map(([to,title])=><button key={to} disabled={!store&&to!=='홈'} aria-pressed={page===to} onClick={()=>go(to)}>{title}</button>)}
+        {[['홈','전체 현황'],['지점',admin?'지점별 원고':'내 원고'],['검수','원고 검수'],['링크','고객 링크'],['기록','이력·성과']].map(([to,title])=><button key={to} disabled={!store&&to!=='홈'&&to!=='링크'} aria-pressed={page===to} onClick={()=>go(to)}>{title}</button>)}
       </div>
+      {page==='링크'&&<LiveManager stores={all} initialId={store?.id} admin={admin} onDirty={change}/>}
       {page==='홈'&&<>
         {all.length?<><div className="bo-metrics">{[[admin?'등록 지점':'등록한 기준',all.length],['확인할 항목',flagged.length+unavailable.length],['승인 대기',rows.filter(r=>r.status==='승인 대기').length],['반영 재확인',approved.length]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
         <div className="bo-grid">{all.map(s=>{
@@ -223,7 +227,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
             <div className="bo-row split"><h2>{s.name}{s.branch&&!s.name.includes(s.branch)?' · '+s.branch:''}</h2><Tag>{s.unavailable?'확인 실패':count?'확인 필요':mine.some(r=>r.d.kind==='live')?'원문 일치':mine.length?'검수됨':'원고 없음'}</Tag></div>
             {s.address&&<p>{s.address}</p>}<p className="bo-muted">{s.facts}</p>
             <small>{s.unavailable||(s.checked?'공식 홈페이지 조회 · '+date(s.checked):'기준 등록 · '+date(s.updated))}</small>
-            <div className="bo-row split"><button className="bo-link" onClick={()=>go('지점',s)}>원고 {mine.length}건 · 확인 필요 {count}건 →</button><button className="bo-btn" onClick={()=>go('검수',s)}>원고 검수</button></div>
+            <div className="bo-row split"><button className="bo-link" onClick={()=>go('지점',s)}>원고 {mine.length}건 · 확인 필요 {count}건 →</button><button className="bo-btn" onClick={()=>go('링크',s)}>고객 링크</button><button className="bo-btn" onClick={()=>go('검수',s)}>원고 검수</button></div>
           </article>;
         })}</div>
         <div className="bo-card"><h2>먼저 확인할 항목</h2>{unavailable.map(s=><div key={s.id} className="bo-issue stop">{s.name} · 공식 안내 조회 실패 <LinkOut url={s.url}>직접 확인</LinkOut></div>)}{[...flagged,...approved,...rows.filter(x=>x.status==='승인 대기')].map(docRow)}{!unavailable.length&&!rows.some(i=>i.status!=='원문 일치'&&i.status!=='반영 확인')&&<p>등록한 원고 중 대기 건이 없습니다. 새 공지와 기존 글을 추가해 점검하세요.</p>}</div></>:

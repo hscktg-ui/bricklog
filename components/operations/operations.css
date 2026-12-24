@@ -96,3 +96,7 @@
 .bo-hero :is(input,textarea)::placeholder{color:#687970}
 @media(max-width:760px){.bo .bo-hero-wrap{gap:20px;padding-top:26px}.bo .bo-examples .bo-pill{min-height:42px}.bo .bo-free{margin-top:8px}.bo .bo-title h1{font-size:clamp(28px,8.2vw,40px)}}
 @media(max-width:347px){.bo .bo-trial{padding:13px}.bo .bo-trial .bo-examples{gap:3px}.bo .bo-examples .bo-pill{padding:6px 0}}
+
+.bo .bo-tabs{overflow-x:auto;max-width:100%}
+.bo .bo-tabs button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:480px){.bo .bo-tabs{gap:8px}.bo .bo-tabs button{font-size:12px;letter-spacing:-.035em}}
