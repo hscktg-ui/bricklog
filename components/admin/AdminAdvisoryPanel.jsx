@@ -75,28 +75,24 @@ export default function AdminAdvisoryPanel({
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FunnelStat
-            label="오늘 방문"
+            label="사이트 기록"
             value={funnel?.visitsToday ?? "—"}
-            hint="site_visits"
+            hint="오늘 방문과 버튼 등 전체 활동 기록"
           />
           <FunnelStat
             label="오늘 가입"
             value={funnel?.signupsToday ?? "—"}
-            hint="가입 흐름 유지"
+            hint="전체 사이트 · 한국시간"
           />
           <FunnelStat
-            label="7일 샘플 성공"
-            value={funnel?.sampleRuns7d ?? 0}
-            hint="무료 시작·샘플 CTA"
+            label="최근 7일 샘플"
+            value={funnel?.sampleRuns7d ?? "—"}
+            hint="공개 샘플 이용 건수"
           />
           <FunnelStat
-            label="30일 가입"
-            value={funnel?.signups30d ?? 0}
-            hint={
-              funnel?.sampleToSignupPct != null
-                ? `샘플 대비 ${funnel.sampleToSignupPct}%`
-                : "전환 관찰"
-            }
+            label="최근 30일 가입"
+            value={funnel?.signups30d ?? "—"}
+            hint="전체 사이트 가입자 수"
           />
         </div>
       </div>

@@ -102,3 +102,20 @@
 @media(max-width:480px){.bo .bo-tabs{gap:8px}.bo .bo-tabs button{font-size:12px;letter-spacing:-.035em}}
 
 .bo .bo-review-headline{margin:14px 0;font-size:clamp(24px,3.2vw,38px);line-height:1.24;letter-spacing:-.055em}.bo .bo-review-headline em{color:var(--green);font-style:normal}
+.bo .bo-start{border:1px solid #c7e1d4;border-radius:20px;padding:clamp(18px,3vw,30px);background:linear-gradient(110deg,#fff,#edf9f2)}
+.bo-start-body{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.bo .bo-start h2{margin:6px 0;font-size:clamp(21px,2.2vw,26px);letter-spacing:-.045em}
+.bo .bo-start p{max-width:560px;color:#415d52}
+.bo-start-actions{display:grid;flex-shrink:0;gap:4px;justify-items:center}
+.bo .bo-start-actions .bo-btn{min-height:46px;padding-inline:22px}
+.bo .bo-start-steps{padding:18px 0 0;margin:20px 0 0;list-style:none;border-top:1px solid #d6e8df;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:stage}
+.bo-start-steps li{counter-increment:stage;position:relative;padding-left:34px}
+.bo-start-steps li:before{position:absolute;left:0;top:0;content:counter(stage);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:var(--green);background:#d8eee2;font-weight:700;font-size:13px}
+.bo .bo-start-steps small{margin-top:3px}
+.bo-app :is(button,a,summary):focus-visible{outline:3px solid #097653;outline-offset:2px}
+.bo .bo-tabs button:focus-visible{outline-offset:-3px}
+@media(max-width:760px){
+  .bo-start-body{flex-direction:column;align-items:stretch;gap:16px}
+  .bo .bo-start-steps{grid-template-columns:1fr;gap:14px;margin-top:14px}
+  .bo .bo-start-actions .bo-btn{width:100%}
+}

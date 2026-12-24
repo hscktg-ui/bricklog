@@ -5,6 +5,7 @@ import { getDailyLimit } from "@/lib/api/usageQuota";
 import { PLANS } from "@/lib/billing/plans";
 import { aggregateFeedbackStats } from "@/lib/feedback/adminStats";
 import { fetchAdminDashboardExtras } from "@/lib/admin/fetchDashboardData";
+import { startOfTodayKstIso } from "@/lib/admin/kstTime";
 
 export const runtime = "nodejs";
 
@@ -14,17 +15,19 @@ export async function GET(request) {
   if (gate.rateLimited) return gate.rateLimited;
   const { auth } = gate;
 
-
   const db = createServiceSupabase() || auth.supabase;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayIso = today.toISOString();
+  const todayIsoKst = startOfTodayKstIso();
+  const tomorrowIsoKst = new Date(Date.parse(todayIsoKst) + 86_400_000).toISOString();
+  const aiErrorFilter = ["memory", "quality", "openai", "generate"]
+    .flatMap((term) => ["route", "message"].map((field) => field + ".ilike.*" + term + "*"))
+    .join(",");
 
   const [
     brandsRes,
     gensTodayRes,
     usageTodayRes,
     errorsRes,
+    aiErrorsTodayRes,
     contentItemsRes,
     brandAssetsRes,
     performanceRes,
@@ -46,17 +49,25 @@ export async function GET(request) {
     db
       .from("generations")
       .select("id", { count: "exact", head: true })
-      .gte("created_at", todayIso),
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst),
     db
       .from("usage_logs")
       .select("id", { count: "exact", head: true })
       .eq("action", "blog_generate")
-      .gte("created_at", todayIso),
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst),
     db
       .from("error_logs")
       .select("id, route, message, created_at, user_id")
       .order("created_at", { ascending: false })
       .limit(30),
+    db
+      .from("error_logs")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst)
+      .or(aiErrorFilter),
     db.from("content_items").select("id", { count: "exact", head: true }),
     db.from("brand_assets").select("id", { count: "exact", head: true }),
     db.from("content_performance").select("id", { count: "exact", head: true }),
@@ -80,7 +91,8 @@ export async function GET(request) {
       .from("usage_logs")
       .select("id", { count: "exact", head: true })
       .eq("action", "image_generate")
-      .gte("created_at", todayIso),
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst),
     db
       .from("user_subscriptions")
       .select("id", { count: "exact", head: true })
@@ -100,16 +112,19 @@ export async function GET(request) {
     db
       .from("content_items")
       .select("id, channel, quality_score, prompt_input, brand_id")
-      .gte("created_at", todayIso),
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst),
     db
       .from("content_events")
       .select("event_type, channel, brand_id")
-      .gte("created_at", todayIso),
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst),
     db.from("content_feedback").select("reaction").limit(4000),
     db
       .from("content_events")
       .select("brand_id")
-      .gte("created_at", todayIso)
+      .gte("created_at", todayIsoKst)
+      .lt("created_at", tomorrowIsoKst)
       .not("brand_id", "is", null),
   ]);
 
@@ -128,15 +143,14 @@ export async function GET(request) {
   };
   const memoryTablesReady = !contentItemsRes.error && !channelScanFailed;
 
+  const dailyCount = (result) => result.error ? null : result.count ?? null;
   const memoryStats = {
     memoryTablesReady,
     contentItemsCount: contentItemsRes.error ? null : contentItemsRes.count ?? 0,
     brandAssetsCount: brandAssetsRes.error ? null : brandAssetsRes.count ?? 0,
     performanceCount: performanceRes.error ? null : performanceRes.count ?? 0,
     channelUsage,
-    aiFailuresToday: (errorsRes.data || []).filter((e) =>
-      /memory|quality|openai|generate/i.test(String(e.route || "") + String(e.message || ""))
-    ).length,
+    aiFailuresToday: dailyCount(aiErrorsTodayRes),
   };
 
   let feedbackStats = null;
@@ -187,6 +201,12 @@ export async function GET(request) {
     });
 
   const warnings = [];
+  if ([gensTodayRes, usageTodayRes, imageTodayRes].some((r) => dailyCount(r) === null)) {
+    warnings.push("오늘 생성 건수 중 일부를 집계하지 못했습니다.");
+  }
+  if (memoryStats.aiFailuresToday === null) {
+    warnings.push("오늘 AI 관련 오류 수를 집계하지 못했습니다.");
+  }
   if (!service) {
     warnings.push(
       "SUPABASE_SERVICE_ROLE_KEY 없음 — 사용자 수는 표시되지 않을 수 있습니다.",
@@ -200,10 +220,10 @@ export async function GET(request) {
     stats: {
       userCount,
       brandCount: brandsRes.count ?? 0,
-      generationsToday: gensTodayRes.count ?? 0,
-      aiGenerationsToday: usageTodayRes.count ?? 0,
-      openaiCallsToday: usageTodayRes.count ?? 0,
-      imageGenerationsToday: imageTodayRes.error ? null : imageTodayRes.count ?? 0,
+      generationsToday: dailyCount(gensTodayRes),
+      aiGenerationsToday: dailyCount(usageTodayRes),
+      openaiCallsToday: dailyCount(usageTodayRes),
+      imageGenerationsToday: dailyCount(imageTodayRes),
       dailyLimitPerUser: getDailyLimit(),
       memory: memoryStats,
       feedback: feedbackStats,
@@ -212,5 +232,5 @@ export async function GET(request) {
     },
     errors: errorsRes.data ?? [],
     warnings,
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }

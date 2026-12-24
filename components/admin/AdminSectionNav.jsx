@@ -8,10 +8,10 @@ import {
 
 /** 공개 홈 Discover → System 언어와 정렬 */
 const SECTIONS = [
-  { id: "now", label: "Today", hint: "상태·위험" },
-  { id: "growth", label: "Inflow", hint: "가입·유입" },
-  { id: "quality", label: "Quality", hint: "배치·품질" },
-  { id: "system", label: "System", hint: "트렌드·운영" },
+  { id: "now", label: "고객 링크", hint: "운영 현황" },
+  { id: "growth", label: "가입·유입", hint: "사이트" },
+  { id: "quality", label: "콘텐츠 품질", hint: "검사 기록" },
+  { id: "system", label: "시스템", hint: "트렌드·오류" },
 ];
 
 /**
