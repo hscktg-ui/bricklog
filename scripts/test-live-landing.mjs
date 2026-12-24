@@ -22,8 +22,10 @@ assert.ok(hero.includes("다음 행동 미리보기") && hero.includes("가상 �
 assert.ok(hero.includes("가상 미답변") && hero.includes("7일 뒤 같은 경로의 클릭과 문의 비교"));
 assert.ok(hero.includes('href="/live/grabgo?qa=1"') && hero.includes("onClick={onStart}"));
 assert.ok(!hero.includes("fetch(") && !hero.includes("/api/live"));
-assert.ok(hero.includes('id="quick-demo"') && hero.includes("tried ? onStart : () => setTried(true)"));
-assert.ok(hero.includes("고객으로 가격 문의하기") && hero.includes("내 고객 링크 만들기"));
+assert.ok(hero.includes('id="quick-demo"') && hero.includes('id="briclog-own-link"'));
+assert.ok(hero.includes("내 링크로 체험하기") && hero.includes("내 고객 링크 만들기"));
+assert.ok(hero.includes("new URL(url.trim())") && hero.includes("실제 사이트를 읽거나 고객 통계를 조회한 결과가 아닙니다"));
+assert.ok(!hero.includes("고객으로 가격 문의하기"));
 assert.ok(hero.includes('id="live-example"') && hero.includes("실제 문의 전송·AI 호출 없음"));
 assert.ok(hero.includes("실제 매장 방문이나 구매") || hero.includes("방문 또는 구매 건수가 아닙니다"));
 assert.ok(BRAND_META_TITLE.includes("고객 링크"));
