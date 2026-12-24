@@ -7,6 +7,7 @@ import {
   getUsageSummary,
 } from "@/lib/billing/usageLedger";
 import { auditPastedDraft } from "@/lib/review/auditPastedDraft";
+import { auditText } from "@/lib/operations/audit.mjs";
 import { improvePastedDraft } from "@/lib/review/improvePastedDraft";
 import {
   buildPasteReviewText,
@@ -51,25 +52,32 @@ export async function POST(request) {
         : "blog";
     const channelConfig = getPasteReviewChannel(channelId);
 
-    const text =
-      body.text?.trim()?.length > 0
-        ? String(body.text).trim()
-        : buildPasteReviewText(channelId, {
-            draftTitle: body.title,
-            draftBody: body.text,
-            placeTitle: body.placeTitle ?? body.title,
-            placeShort: body.placeShort ?? body.text,
-            placeDetail: body.placeDetail,
-            instaCaption: body.instaCaption ?? body.text,
-            instaTags: body.instaTags,
-          });
+    // Clients send either a full draft, separate fields, or a mix of both.
+    const full = String(body.text || "").trim();
+    const tags = body.instaTags ?? body.hashtags;
+    const split = buildPasteReviewText(channelId, {
+      draftTitle: body.title ?? body.draftTitle,
+      draftBody: body.draftBody,
+      placeTitle: body.placeTitle ?? body.title,
+      placeShort: body.placeShort,
+      placeDetail: body.placeDetail,
+      instaCaption: body.instaCaption,
+      instaTags: Array.isArray(tags) ? tags.join(" ") : tags,
+    });
+    const present = new Set(full.split(/\r?\n/).map((line) => line.trim()));
+    const lines = split.split(/\n{2,}/).map((part) => part.trim())
+      .filter((part, index, all) => part && all.indexOf(part) === index &&
+        !part.split(/\r?\n/).every((line) => present.has(line.trim())));
+    const text = !full ? split : channelId === "blog"
+      ? [...lines, full].join("\n\n")
+      : [full, ...lines].join("\n\n");
 
     const minChars =
       body.improve === true
         ? channelConfig.improveMinChars
         : channelConfig.auditMinChars;
 
-    if (text.length < minChars) {
+    if (text.length < minChars && (body.improve === true || !auditText(text).some((issue) => issue.severity === "block"))) {
       return NextResponse.json({
         ok: false,
         userMessage: `${channelConfig.label} 글을 ${minChars}자 이상 입력해 주세요.`,
@@ -84,7 +92,7 @@ export async function POST(request) {
       excludePhrases: body.excludePhrases,
       speechStyle: body.speechStyle,
       placeTitle: body.placeTitle ?? body.title,
-      placeShort: body.placeShort,
+      placeShort: body.placeShort || (channelId === "place" && (body.placeTitle || body.title || body.placeDetail) ? body.text : undefined),
       placeDetail: body.placeDetail,
       blogLengthTier: body.blogLengthTier,
       emojiDensity: body.emojiDensity,
@@ -124,6 +132,13 @@ export async function POST(request) {
     }
 
     const audit = auditPastedDraft(text, ctx, channelId);
+    const conflict = audit.operations.find((issue) => issue.severity === "block");
+    if (conflict) {
+      return NextResponse.json({
+        ok: false, audit, usage: entitlement.usage,
+        userMessage: `${conflict.reason} ${conflict.suggestion} 원문을 먼저 고쳐 주세요.`,
+      });
+    }
     const extraHints = [];
     if (Array.isArray(body.issueHints)) {
       extraHints.push(...body.issueHints.map((h) => String(h)));

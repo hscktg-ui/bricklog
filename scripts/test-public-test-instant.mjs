@@ -9,7 +9,7 @@ import {
 } from "@/lib/publicTest/publicTestInstantSample.js";
 import { assertPublicTestSampleGate } from "@/lib/publicTest/publicTestGate.js";
 import { prepareBriclogPreWriteContext } from "@/lib/content/briclogPreWriteContext.js";
-import { runPublicBrandTest, tryDynamicPublicTestInstant } from "@/lib/publicTest/runPublicBrandTest.js";
+import { runPublicBrandTest, tryDynamicPublicTestInstant, tryInstantPublicTestSample } from "@/lib/publicTest/runPublicBrandTest.js";
 import { pickPublicTestTemplateForInput } from "@/lib/publicTest/pickPublicTestTemplate.js";
 
 process.env.BRICLOG_MISSION = "true";
@@ -96,20 +96,16 @@ const dynamic = tryDynamicPublicTestInstant({
   region: "서울 홍대",
   topic: "5월 컬러 이벤트 예약 안내·두피 케어 패키지",
 });
-assert.equal(dynamic?.ok, true, dynamic?.userMessage);
-assert.equal(dynamic?.demoFallback, true);
-assert.equal(dynamic?.templateId, "salon_care");
-assert.ok(dynamic.preview?.place?.short, "dynamic place");
-assert.ok(dynamic.preview?.insta?.body, "dynamic insta");
-assert.ok(dynamic.preview?.intro?.includes("레이어드살롱"), "brand in dynamic intro");
-assert.ok(!dynamic.preview.intro.includes("루트앤컷"), "adapted off catalog brand");
-
-const quotaBypass = tryDynamicPublicTestInstant({
-  brandName: "테스트베이커",
-  region: "대전 유성",
-  topic: "크루아상 오픈 당일 픽업",
-});
-assert.equal(quotaBypass?.demoFallback, true);
-assert.equal(quotaBypass?.templateId, "bakery_open");
+assert.equal(dynamic, null, "no customer business in canned output");
+assert.equal(instant.llmGenerated, false);
+assert.equal(instant.publishReady, false);
+assert.equal(instant.source, "sample");
+const flower = PUBLIC_TEST_SAMPLES.find((s) => s.id === "flower_gift");
+assert.equal(tryInstantPublicTestSample({
+  ...flower, sampleId: flower.id, topic: "꽃바구니 예약 중단",
+}), null, "do not reuse a sample when text changes");
+assert.equal(tryInstantPublicTestSample({
+  ...flower, sampleId: flower.id, includePhrases: "카드 전용",
+}), null, "custom conditions always require generation");
 
 console.log("OK public test instant samples", PUBLIC_TEST_SAMPLES.length);
