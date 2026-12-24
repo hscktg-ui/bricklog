@@ -40,12 +40,10 @@ export default function SeoDiscoverabilityHero({
     .slice(0, 10);
   return (
     <section id="briclog-seo-intro" className="sr-only" aria-label="브릭로그 서비스 소개">
-      <h2>{BRAND_META_TITLE_KO} — 브랜드의 생각을, 콘텐츠로</h2>
+      <h2>{BRAND_META_TITLE_KO} — 지점별 매장 정보와 AI 원고 검수</h2>
       <p>{BRAND_META_DESCRIPTION}</p>
       <p>
-        브릭로그는 브랜드명·지역·주제를 받아 네이버 블로그·스마트플레이스·인스타그램 초안을
-        만듭니다. 조사·검수 뒤 복사해 각 앱에 게시하고, 가입 후 작업실에서 브랜드 기록을
-        이어갑니다. 첫 화면에서 직전 완료 주간의 AI 도구 관측 순위를 확인할 수 있습니다.
+        현재 운영 조건과 예전 공지의 가격·결제·예약 안내를 비교하고, 수정 승인과 실제 반영 확인을 구분해 관리합니다. 주간 AI 랭킹은 트렌드 메뉴에서 확인하세요.
       </p>
       <p lang="en">{BRAND_META_DESCRIPTION_EN}</p>
       <h2>브랜드 콘텐츠 미리보기</h2>

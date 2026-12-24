@@ -1,3 +1,4 @@
+import { deliveryConflict } from "@/lib/operations/deliveryGuard.mjs";
 import { NextResponse } from "next/server";
 import { runChannelApiGeneration } from "@/lib/generation/channelApiHandler";
 import { checkRateLimit, getClientIp } from "@/lib/api/rateLimit";
@@ -75,6 +76,7 @@ export async function POST(request) {
   }
 
   let savedInput = {};
+  let originalInput = {};
   try {
     const body = await request.json();
     const channel = ALLOWED.has(body.channel) ? body.channel : null;
@@ -85,6 +87,7 @@ export async function POST(request) {
       );
     }
 
+    originalInput = body;
     savedInput = withSignatureEnforcement(body, channel);
     savedInput.billingPlan = entitlement.usage?.planId || "free";
 
@@ -114,6 +117,11 @@ export async function POST(request) {
         : channel === "instagram"
           ? "instagramContent"
           : "imagePrompts";
+
+    if (channel !== "image" && !result.withheld && result[contentKey]) {
+      const conflict = deliveryConflict(result[contentKey], originalInput);
+      if (conflict) return NextResponse.json(conflict, { status: 422 });
+    }
 
     if (
       result[contentKey] &&
@@ -178,11 +186,11 @@ export async function POST(request) {
         : { ok: false, withheld: true, pack: null };
       const safePack = customerGate.ok ? customerGate.pack : null;
       if (safePack && isPublishableChannelPack(channel, safePack)) {
-        try {
-          await incrementContentUsage(auth.supabase, auth.user.id);
-        } catch {
-          /* usage optional on recovery */
+        if (channel !== "image") {
+          const conflict = deliveryConflict(safePack, originalInput, { strict: true });
+          if (conflict) return NextResponse.json(conflict, { status: 422 });
         }
+        // Server-error recovery must not consume a second or unearned use.
         const usageAfter = await getUsageSummary(
           auth.supabase,
           auth.user.id,
@@ -193,6 +201,7 @@ export async function POST(request) {
           [contentKey]: safePack,
           channel,
           mode: "fallback",
+          userMessage: "AI 생성 중 문제가 생겨 대체 초안을 표시합니다. 운영 조건을 확인해 주세요.",
           softPass: true,
           withheld: false,
           meta: {

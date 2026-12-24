@@ -887,6 +887,7 @@ function DashboardLayout({
           onLogout={() => { copyPilot.stop(); return handleLogout(); }}
         />
 
+        {!demoMode && !generationBusy && <div className="bg-[#e9f7ee] text-[#066049] px-4 py-2 text-[13px] font-semibold"><a href="/?ops=1">← 지점 운영 · 안내글 검수</a></div>}
         {showProfileSetupBanner && (
           <ProfileSetupBanner
             userId={user?.id}

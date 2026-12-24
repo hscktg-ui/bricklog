@@ -27,6 +27,9 @@ import { isFastOnboarding } from "@/lib/config/productFlags";
 import { peekPublicTestSignupDraft } from "@/lib/publicTest/restorePublicTestSignupDraft";
 import { stashLandingIntentFromUrl } from "@/lib/landing/landingCreateIntent";
 
+const Operations = dynamic(() => import("@/components/operations/Operations"), {
+  ssr:false, loading:()=> <PageLoadingState message="지점 정보를 불러오는 중…" />
+});
 const Dashboard = dynamic(() => import("@/components/Dashboard"), {
   ssr: false,
   loading: () => (
@@ -54,6 +57,7 @@ export default function HomeClient({
     message: "",
     type: "info",
   });
+  const [studio,setStudio]=useState(false);
   const [forceLanding, setForceLanding] = useState(false);
 
   const showToast = useCallback((message, type = "info") => {
@@ -146,32 +150,33 @@ export default function HomeClient({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    stashLandingIntentFromUrl(params);
+    const incoming = stashLandingIntentFromUrl(params);
+    setStudio(params.get('studio')==='1'||Boolean(incoming)||Boolean(peekPublicTestSignupDraft()?.brandName)&&params.get('ops')!=='1');
     const err = params.get("error");
     if (err) {
       showToast(decodeURIComponent(err), "error");
       const url = new URL(window.location.href);
       url.searchParams.delete("error");
-      window.history.replaceState({}, "", url.pathname + url.search);
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     }
     if (params.get("landing") === "1") {
       setForceLanding(true);
       const url = new URL(window.location.href);
       url.searchParams.delete("landing");
-      window.history.replaceState({}, "", url.pathname + url.search);
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     }
     if (params.get("reset") === "ok") {
       showToast("비밀번호가 변경되었습니다. 작업실로 이동합니다.", "success");
       const url = new URL(window.location.href);
       url.searchParams.delete("reset");
-      window.history.replaceState({}, "", url.pathname + url.search);
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     }
     const authParam = params.get("auth");
     if (authParam === "login" || authParam === "signup") {
       setAuthMode(authParam === "signup" ? "signup" : "login");
       const url = new URL(window.location.href);
       url.searchParams.delete("auth");
-      window.history.replaceState({}, "", url.pathname + url.search);
+      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
     }
   }, [showToast]);
 
@@ -326,8 +331,8 @@ export default function HomeClient({
             trendCatalog={trendCatalog}
             initialQuery={initialQuery}
             initialCategory={initialCategory}
-            onAuthOpen={openAuth}
-            onStart={openStart}
+            onAuthOpen={user && forceLanding ? () => setForceLanding(false) : openAuth}
+            onStart={user && forceLanding ? () => setForceLanding(false) : openStart}
           />
           <Toast
             visible={toast.visible}
@@ -349,7 +354,7 @@ export default function HomeClient({
     return (
       <LandingPreviewProvider>
         {user && forceLanding ? (
-          <div className="fixed left-0 right-0 top-0 z-[110] flex justify-center p-3 pointer-events-none">
+          <div className="fixed left-1 bottom-1 z-[75] flex p-2 pointer-events-none">
             <button
               type="button"
               onClick={() => setForceLanding(false)}
@@ -364,8 +369,8 @@ export default function HomeClient({
           trendCatalog={trendCatalog}
           initialQuery={initialQuery}
           initialCategory={initialCategory}
-          onAuthOpen={openAuth}
-          onStart={openStart}
+          onAuthOpen={user && forceLanding ? () => setForceLanding(false) : openAuth}
+          onStart={user && forceLanding ? () => setForceLanding(false) : openStart}
         />
         {authMode && (
           <div
@@ -439,6 +444,14 @@ export default function HomeClient({
         />
       </LoggedInDebugTools>
     );
+  }
+
+  if (!studio) {
+    return <LoggedInDebugTools pageSnapshot={pageDebugSnapshot}>
+      <Operations key={user.id} user={user} profile={profile} onLogout={()=>supabase.auth.signOut()} onProfile={handleRequestProfileSetup} />
+      {showProfileModal ? <ProfileCompletionModal userId={user.id} onToast={showToast} onComplete={handleProfileModalComplete} onDefer={handleProfileModalDefer}/> : null}
+      <Toast visible={toast.visible} message={toast.message} type={toast.type}/>
+    </LoggedInDebugTools>;
   }
 
   if (profileIncomplete) {

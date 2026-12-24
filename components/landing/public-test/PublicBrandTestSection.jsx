@@ -11,22 +11,15 @@ import {
   PUBLIC_TEST_QUOTA_SIGNUP_HEADLINE,
   PUBLIC_TEST_QUOTA_SIGNUP_SUB,
   PUBLIC_TEST_QUOTA_SIGNUP_CTA,
-  PUBLIC_TEST_ERROR_SIGNUP_SUB,
-  resolvePublicTestErrorSignupCta,
-  PUBLIC_TEST_BLUR_HINT,
   PUBLIC_TEST_TOPIC_HINT,
-  PUBLIC_TEST_TIME_HINT,
-  PUBLIC_TEST_TRY_SAMPLE_CTA,
-  PUBLIC_TEST_LOADING_MESSAGE,
   PUBLIC_TEST_SAMPLE_BADGE,
-  PUBLIC_TEST_DEMO_FALLBACK_BADGE,
   PUBLIC_TEST_CHANNEL_HEADLINE,
   PUBLIC_TEST_SIGNUP_GAP_HEADLINE,
 } from "@/lib/publicTest/publicTestConfig";
 import {
   getNextPublicTestSampleIndex,
 } from "@/lib/publicTest/pickPublicTestSample";
-import { getPublicTestSampleByIndex } from "@/lib/publicTest/publicTestSamples";
+import { getPublicTestSampleByIndex, PUBLIC_TEST_SAMPLES } from "@/lib/publicTest/publicTestSamples";
 import {
   resolvePublicTestFormPrefill,
 } from "@/lib/publicTest/resolvePublicTestFormPrefill";
@@ -39,7 +32,6 @@ import {
 } from "@/lib/publicTest/publicTestQuotaClient";
 import {
   VISION_CTA_ACCENT,
-  VISION_CTA_GHOST,
   VISION_EYEBROW,
   VISION_INPUT,
   VISION_PANEL,
@@ -100,14 +92,17 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
   const [prefillSource, setPrefillSource] = useState("rotation");
   const [channelTab, setChannelTab] = useState("blog");
   const activeSample = getPublicTestSampleByIndex(sampleIdx);
-  const bannerValues =
-    prefillSource === "query"
-      ? {
-          brandName: brandName || activeSample.brandName,
-          region: region || activeSample.region,
-          topic: topic || activeSample.topic,
-        }
-      : activeSample;
+  const isExample = PUBLIC_TEST_SAMPLES.some((s) =>
+    s.brandName === brandName.trim() && s.region === region.trim() && s.topic === topic.trim()
+  );
+  const bannerValues = { brandName, region, topic };
+  const loadingMessage = isExample ? "가상 브랜드 예시를 불러옵니다." : "입력하신 조건에 맞춰 초안을 작성하고 있습니다.";
+  const changeField = (setter) => (event) => {
+    setResult(null);
+    setError(null);
+    setPrefillSource("manual");
+    setter(event.target.value);
+  };
 
   const applySampleToForm = useCallback((sample) => {
     if (!sample?.brandName) return;
@@ -195,7 +190,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
     setLoading(true);
     setError(null);
     setResult(null);
-    setStepLabel(PUBLIC_TEST_LOADING_MESSAGE);
+    setStepLabel(loadingMessage);
 
     try {
       const sessionId = getPublicTestSessionId();
@@ -228,10 +223,10 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
         return;
       }
 
-      if (!data.instantQuotaBypass) {
+      if (data.llmGenerated === true) {
         bumpLocalPublicTestQuota();
+        stashPublicTestDraftForSignup({ brandName, region, topic });
       }
-      stashPublicTestDraftForSignup({ brandName, region, topic });
       savePublicTestFormCache({
         brandName,
         region,
@@ -244,29 +239,16 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
     } finally {
       setLoading(false);
       setStepLabel("");
-      refreshQuota();
     }
   };
 
   const signup = (source = "public_test") => {
-    stashPublicTestDraftForSignup({ brandName, region, topic });
+    if (!isExample) stashPublicTestDraftForSignup({ brandName, region, topic });
     recordSignupIntent(source);
     onSignup?.("signup");
   };
 
-  const tryVirtualSample = () => {
-    setError(null);
-    setResult(null);
-    cycleSample();
-  };
-
-  const isGateFail =
-    error &&
-    error !== PUBLIC_TEST_QUOTA_EXCEEDED &&
-    (error.includes("구체적") || error.includes("예시") || error.includes("다시"));
-
-  const quotaExhausted =
-    quota.remaining <= 0 || error === PUBLIC_TEST_QUOTA_EXCEEDED;
+  const quotaExhausted = !isExample && (quota.remaining <= 0 || error === PUBLIC_TEST_QUOTA_EXCEEDED);
 
   const previewChannelReady = result?.preview
     ? {
@@ -309,7 +291,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
           샘플
         </p>
         <p className="mt-2 text-[15px] text-[#5F6B66]">
-          브랜드 한 줄로 미리보기 — 가입 전에 결과 밀도를 확인하세요.
+          직접 입력한 조건으로 AI 초안을 만들거나 가상 브랜드의 완성 예시를 살펴보세요.
         </p>
       </div>
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:items-start lg:gap-16">
@@ -329,7 +311,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
           </p>
           {quota.remaining > 0 ? (
             <p className="mt-4 text-[13px] text-[var(--vision-muted)]">
-              오늘 남은 샘플 {quota.remaining}회
+              오늘 남은 맞춤 생성 {quota.remaining}회 · 가상 예시는 횟수 차감 없음
             </p>
           ) : null}
         </div>
@@ -347,7 +329,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                 {bannerValues.topic}
               </p>
               <span className="shrink-0 rounded-full border border-[var(--vision-accent-ring,rgba(3,199,90,0.25))] bg-[var(--vision-accent-soft,rgba(3,199,90,0.12))] px-3 py-1.5 text-[11px] font-bold text-[var(--vision-accent)]">
-                {prefillSource === "query" ? "트렌드에서 가져옴" : PUBLIC_TEST_SAMPLE_BADGE}
+                {isExample ? PUBLIC_TEST_SAMPLE_BADGE : prefillSource === "query" ? "트렌드에서 가져옴" : "맞춤 생성"}
               </span>
             </div>
           ) : null}
@@ -358,7 +340,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                   ? "트렌드 화면에서 고른 주제를 폼에 먼저 넣어 두었어요"
                   : prefillSource === "cache"
                   ? "이 브라우저에 저장된 마지막 입력을 불러왔어요"
-                  : "접속할 때마다 다른 가상 브랜드 예시가 보입니다"}
+                  : isExample ? "아래 입력을 바꾸면 내 매장의 초안을 만들 수 있어요." : "가격이나 결제 방식 등 확정된 조건을 주제에 넣어 주세요."}
               </p>
               <button
                 type="button"
@@ -382,7 +364,8 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
               <input
                 required
                 value={brandName}
-                onChange={(e) => setBrandName(e.target.value)}
+                disabled={loading}
+                onChange={changeField(setBrandName)}
                 placeholder={activeSample.brandName}
                 className={VISION_INPUT}
               />
@@ -394,7 +377,8 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
               <input
                 required
                 value={region}
-                onChange={(e) => setRegion(e.target.value)}
+                disabled={loading}
+                onChange={changeField(setRegion)}
                 placeholder={activeSample.region}
                 className={VISION_INPUT}
               />
@@ -406,7 +390,8 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
               <input
                 required
                 value={topic}
-                onChange={(e) => setTopic(e.target.value)}
+                disabled={loading}
+                onChange={changeField(setTopic)}
                 placeholder={activeSample.topic}
                 className={VISION_INPUT}
               />
@@ -416,41 +401,15 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
             </label>
 
             {error && error !== PUBLIC_TEST_QUOTA_EXCEEDED ? (
-              <div className={`${VISION_STATUS_NEUTRAL} mt-4 space-y-3 px-4 py-3`}>
+              <div role="alert" className={`${VISION_STATUS_NEUTRAL} mt-4 space-y-3 px-4 py-3`}>
                 <div className="space-y-1.5 text-[13px] font-medium text-[var(--vision-muted)]">
                   {error.split("\n").map((line) => (
                     <p key={line}>{line}</p>
                   ))}
                 </div>
                 <p className="text-[12px] leading-relaxed text-[var(--vision-muted)]">
-                  {PUBLIC_TEST_ERROR_SIGNUP_SUB}
+                  입력 내용은 그대로 남아 있습니다. 조건을 수정하거나 다시 시도해 주세요.
                 </p>
-                <ul className="space-y-1.5 text-[12px] text-[var(--vision-muted)]">
-                  {PUBLIC_TEST_SIGNUP_UNLOCKS.slice(0, 2).map((item) => (
-                    <li key={item} className="flex gap-2">
-                      <span className="text-[var(--vision-accent)]" aria-hidden>
-                        ✓
-                      </span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => signup("public_test_error")}
-                  className={`${VISION_CTA_ACCENT} w-full min-h-[48px]`}
-                >
-                  <span>{resolvePublicTestErrorSignupCta(brandName)}</span>
-                </button>
-                {isGateFail ? (
-                  <button
-                    type="button"
-                    onClick={tryVirtualSample}
-                    className={`${VISION_CTA_GHOST} w-full min-h-[44px]`}
-                  >
-                    <span>{PUBLIC_TEST_TRY_SAMPLE_CTA}</span>
-                  </button>
-                ) : null}
               </div>
             ) : null}
 
@@ -463,10 +422,10 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
             {loading ? (
               <PublicTestLoadingProgress
                 active={loading}
-                message={stepLabel || PUBLIC_TEST_LOADING_MESSAGE}
+                message={stepLabel || loadingMessage}
               />
             ) : (
-              <p className="mt-4 text-[12px] text-[var(--vision-muted)]">{PUBLIC_TEST_TIME_HINT}</p>
+              <p className="mt-4 text-[12px] text-[var(--vision-muted)]">{isExample ? "미리 준비한 가상 매장 예시입니다. 맞춤 생성 횟수는 그대로 유지됩니다." : "맞춤 초안이 완성되면 오늘의 무료 횟수에서 1회가 차감됩니다."}</p>
             )}
 
             {quotaExhausted ? (
@@ -478,7 +437,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                 disabled={loading}
                 className={`${VISION_CTA_ACCENT} mt-6 w-full min-h-[52px] disabled:opacity-50`}
               >
-                <span>{PUBLIC_TEST_HERO.cta}</span>
+                <span>{error ? "다시 시도하기" : isExample ? "가상 브랜드 예시 보기" : "내 브랜드 AI 초안 만들기"}</span>
               </button>
             )}
           </form>
@@ -490,9 +449,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                   className="text-[11px] font-semibold text-[var(--vision-accent)]"
                   data-briclog-public-test-preview="1"
                 >
-                  {result.demoFallback
-                    ? PUBLIC_TEST_DEMO_FALLBACK_BADGE
-                    : "발행 가능 샘플"}
+                  {result.instant ? "가상 브랜드 예시 · 미리 작성한 글" : "입력하신 조건으로 생성한 AI 초안"}
                 </p>
                 <p className="mt-1 text-[12px] text-[var(--vision-muted)]">
                   {PUBLIC_TEST_CHANNEL_HEADLINE}
@@ -580,7 +537,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
 
               <div className="relative border-t border-[var(--vision-line)] px-5 py-8">
                 <p className="text-center text-[13px] font-semibold text-[var(--vision-ink)]">
-                  {PUBLIC_TEST_BLUR_HINT}
+                  {result.instant ? "가상 매장 예시입니다. 실제 상호와 조건을 입력하면 맞춤 초안을 만들 수 있습니다." : "미리보기에는 글의 일부만 표시됩니다. 발행 전에 가격과 운영 조건을 확인해 주세요."}
                 </p>
                 <p className="mt-2 text-center text-[12px] font-medium text-[var(--vision-accent)]">
                   {PUBLIC_TEST_SIGNUP_GAP_HEADLINE}
@@ -614,7 +571,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
         </div>
       </div>
     </section>
-    {result?.preview ? (
+    {result?.preview && !result.instant ? (
       <PublicTestSignupStickyBar
         brandName={brandName}
         tone="result"
@@ -624,12 +581,6 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
       <PublicTestSignupStickyBar
         brandName={brandName}
         tone="quota"
-        onSignup={() => signup("public_test_sticky")}
-      />
-    ) : error && error !== PUBLIC_TEST_QUOTA_EXCEEDED ? (
-      <PublicTestSignupStickyBar
-        brandName={brandName}
-        tone="error"
         onSignup={() => signup("public_test_sticky")}
       />
     ) : null}

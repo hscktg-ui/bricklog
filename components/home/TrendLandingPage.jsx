@@ -6,20 +6,14 @@ import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import PublicBrandTestSection from "@/components/landing/public-test/PublicBrandTestSection";
 import LandingFaqSection from "@/components/landing/LandingFaqSection";
-import {
-  LANDING_PRIMARY_CTA,
-} from "@/lib/brand/copy";
+import ReviewHero from "@/components/operations/ReviewHero";
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
 import { formatWeeklyDate, formatWeeklyPeriod, getWeeklyTrendSummary } from "@/lib/trends/weeklyRanking";
 import { TREND_CATEGORY_LABELS, TREND_CATEGORY_ORDER } from "@/lib/trends/seedCatalog";
 
-const READY_SAMPLES = [
-  { channel: "네이버 블로그", body: "이번 주말, 딸기 케이크 한 조각\n\n딸기를 얹고 크림은 가볍게 올렸습니다. 천천히 쉬고 싶은 오후라면 따뜻한 커피와 함께 드셔 보세요. 주말에 여유롭게 들르실 분께 추천합니다." },
-  { channel: "플레이스", body: "이번 주말 딸기 케이크를 준비합니다. 방문 전에는 매장에 남은 수량을 확인해 주세요." },
-  { channel: "인스타", body: "이번 주말엔 딸기 한 조각. 가벼운 크림에 딸기를 올렸어요. 따뜻한 커피와 함께 쉬어 가세요." },
-];
+
 
 function matchesTrend(item, query) {
   const q = query.trim().toLowerCase();
@@ -108,27 +102,15 @@ export default function TrendLandingPage({
   onStart,
 }) {
   const router = useRouter();
+  useEffect(() => {
+    const target=window.location.hash.slice(1);
+    if(['public-brand-test','trend-list','trend-search','landing-faq','ops-test','landing-pricing'].includes(target)) {
+      requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:'start'}));
+    }
+  },[]);
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [catalogState, setCatalogState] = useState(trendCatalog);
-  const [sampleIndex, setSampleIndex] = useState(0);
-  const [copyStatus, setCopyStatus] = useState(null);
-  const visibleCopyStatus = copyStatus?.index === sampleIndex
-    ? copyStatus.message
-    : "";
-
-  async function copyReadySample() {
-    // A prewritten example is not an activated customer's first generated copy.
-    // It deliberately does not touch account, trial quota, analytics, or app state.
-    const index = sampleIndex;
-    try {
-      await navigator.clipboard.writeText(READY_SAMPLES[index].body);
-      setCopyStatus({ index, message: "예시 문장을 복사했습니다." });
-    } catch {
-      setCopyStatus({ index, message: "자동 복사가 되지 않았습니다. 예시 문장을 선택해 복사해 주세요." });
-    }
-  }
-
   useEffect(() => {
     let cancelled = false;
     const refresh = async () => {
@@ -220,11 +202,11 @@ export default function TrendLandingPage({
   return (
     <div className="briclog-vision-page min-h-screen bg-[var(--vision-paper,#FCFCFA)] text-[var(--vision-ink,#111111)]">
       <header className="sticky top-0 z-30 border-b border-[var(--vision-line,#E7ECE8)]/80 bg-[var(--vision-paper,#FCFCFA)]/94 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-3 py-3 md:gap-4 md:px-6">
           <Logo showIcon wordmark="BRICLOG" iconSize={28} className="items-center" onClick={() => scrollTo("landing-hero")} />
           <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] md:flex">
-            <button type="button" onClick={() => scrollTo("public-brand-test")} className="hover:text-[#111111]">
-              샘플
+            <button type="button" onClick={() => scrollTo("ops-test")} className="hover:text-[#111111]">
+              즉시 검수
             </button>
             <button type="button" onClick={() => scrollTo("create-with-briclog")} className="hover:text-[#111111]">
               기능
@@ -239,7 +221,7 @@ export default function TrendLandingPage({
               가이드
             </Link>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={openLogin}
@@ -249,155 +231,21 @@ export default function TrendLandingPage({
             </button>
             <button
               type="button"
-              onClick={() => scrollTo("public-brand-test")}
+              onClick={() => openSignup()}
               data-briclog-cta="start"
               className="inline-flex min-h-[42px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white hover:opacity-92"
             >
-              {LANDING_PRIMARY_CTA}
+              무료 시작
             </button>
           </div>
         </div>
       </header>
 
       <main id="landing-main">
-        <section id="landing-hero" className="px-4 pb-8 pt-8 md:px-6 md:pb-12 md:pt-12">
-          <div className="mx-auto grid w-full max-w-6xl gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
-            <div>
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-[#087B42]">BRICLOG WEEKLY</p>
-              <h1 className="mt-3 break-keep text-[clamp(2.2rem,6vw,4.35rem)] font-semibold leading-[1.04] tracking-[-0.065em] text-[#111111]">주간 AI 랭킹</h1>
-              <p className="mt-4 max-w-sm break-keep text-[15px] leading-[1.65] text-[#4F5A56]">어떤 AI가 자주 관측됐을까요? 순위에서 쓰임새와 브릭로그의 관점을 읽어 보세요.</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <a href="#trend-list" className="inline-flex min-h-[44px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white">{weeklyReady ? "전체 순위 보기" : "집계 기준 보기"}</a>
-                <a href="#public-brand-test" data-briclog-cta="start" className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111] hover:border-[#111111]">내 브랜드 글 만들기</a>
-              </div>
-            </div>
-            <article aria-label="지난주 AI 랭킹 요약" className="min-w-0 overflow-hidden rounded-[28px] border border-[#CDEDD9] bg-[#F3FBF6]">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#CDEDD9] px-4 py-3 sm:px-6">
-                <h2 className="text-[13px] font-semibold text-[#0F6B3A]">{weeklyReady ? "지난주 상위 도구" : "지난주 집계 상태"}</h2>
-                <p className="text-[12px] font-medium text-[#4F5A56]">{weeklyPeriod}</p>
-              </div>
-              {weeklyReady ? (
-                <ol>{weekly.entries.slice(0, 3).map((item) => <WeeklyRow key={item.slug} item={item} weekly={weekly} />)}</ol>
-              ) : (
-                <div className="px-4 py-5 sm:px-6">
-                  <p className="font-semibold text-[#111111]">{weekly?.status === "empty" ? "표시할 관측이 없습니다" : "지난주 순위를 아직 확인하지 못했습니다"}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-[#4F5A56]">예시 점수나 이전 순위로 대신 표시하지 않습니다.</p>
-                  <a href="#trend-search" className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#0F6B3A] underline underline-offset-4">AI 도구 찾아보기</a>
-                </div>
-              )}
-            </article>
-          </div>
-        </section>
-
-        <section id="landing-quick-sample" aria-label="브랜드 콘텐츠 체험" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
-          <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2 lg:items-center lg:gap-12">
-            <div>
-              <p className="text-[12px] font-medium tracking-[0.08em] text-[#5F6B66]">BRICLOG · 브랜드 콘텐츠 AI</p>
-              <h1 className="mt-4 break-keep text-[clamp(2.05rem,5vw,3.5rem)] leading-[1.14] text-[#111111]">
-                <span className="block font-semibold">한 가지 매장 소식,</span>
-                <span className="block font-normal text-[#2C3531]">세 채널의 글로.</span>
-              </h1>
-              <p className="mt-5 max-w-xl break-keep text-[16px] leading-[1.75] text-[#5F6B66] md:text-[18px]">
-                브랜드명·지역·주제를 넣어 네이버 블로그, 스마트플레이스, 인스타그램 초안을 미리 보세요.
-                내 브랜드의 전체 초안은 가입 후 작업실에서 확인하고 복사할 수 있습니다.
-              </p>
-              <a
-                href="#public-brand-test"
-                onClick={(event) => {
-                  event.preventDefault();
-                  scrollTo("public-brand-test");
-                }}
-                data-briclog-cta="start"
-                className="mt-6 inline-flex min-h-[48px] items-center rounded-full bg-[#03C75A] px-5 text-[14px] font-semibold text-[#111111] hover:brightness-105"
-              >
-                내 브랜드로 초안 미리보기
-              </a>
-            </div>
-            <article aria-labelledby="briclog-ready-sample-title" className="min-w-0 rounded-[24px] border border-[#E7ECE8] bg-white p-5 shadow-[0_12px_40px_rgba(17,17,17,0.05)] sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12px] font-semibold text-[#0F6B3A]">가입 없이 체험</p>
-                <p className="text-[12px] text-[#5F6B66]">미리 작성한 예시 · 실제 매장 정보 아님</p>
-              </div>
-              <h2 id="briclog-ready-sample-title" className="mt-3 text-[17px] font-semibold text-[#111111]">예시 주제: 이번 주말 딸기 케이크</h2>
-              <div role="group" aria-label="샘플 채널" className="mt-4 flex flex-wrap gap-2">
-                {READY_SAMPLES.map((item, index) => (
-                  <button key={item.channel} type="button" aria-pressed={sampleIndex === index} onClick={() => setSampleIndex(index)}
-                    className={sampleIndex === index
-                      ? "min-h-[44px] rounded-full border border-[#111111] bg-[#111111] px-3.5 text-[13px] font-semibold text-white"
-                      : "min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-3.5 text-[13px] font-semibold text-[#4F5A56] hover:border-[#111111]"}>
-                    {item.channel}
-                  </button>
-                ))}
-              </div>
-              <label className="sr-only" htmlFor="briclog-ready-sample">선택한 채널의 복사할 예시 문장</label>
-              <textarea id="briclog-ready-sample" readOnly value={READY_SAMPLES[sampleIndex].body} rows={5}
-                className="mt-3 block w-full resize-y rounded-[16px] border border-[#E7ECE8] bg-[#FAFCFB] p-3.5 text-[15px] leading-[1.65] text-[#2C3531] focus:outline-2 focus:outline-offset-2 focus:outline-[#087B42]" />
-              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <button type="button" onClick={() => void copyReadySample()} className="min-h-[44px] rounded-full border border-[#DCE3DF] bg-white px-4 text-[13px] font-semibold text-[#111111] hover:border-[#111111]">
-                  예시 문장 복사
-                </button>
-                <p role="status" className="text-[13px] text-[#4F5A56]">{visibleCopyStatus}</p>
-              </div>
-            </article>
-          </div>
-        </section>
-
+        <ReviewHero onStart={openSignup} />
         <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup")} />
 
-        <section id="create-with-briclog" className="border-t border-[#E7ECE8] px-4 py-12 md:px-6 md:py-16">
-          <div className="mx-auto max-w-6xl">
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_360px] lg:items-start">
-              <div>
-                <p className="text-[12px] font-medium text-[#5F6B66]">사용 방법</p>
-                <h2 className="mt-3 break-keep text-[clamp(1.8rem,3.6vw,2.6rem)] leading-[1.2] text-[#111111]">
-                  <span className="block font-semibold">입력하면 초안,</span>
-                  <span className="block font-normal text-[#2C3531]">확인 후 복사합니다.</span>
-                </h2>
-                <ol className="mt-6 space-y-3 text-[15px] leading-[1.7] text-[#5F6B66]">
-                  <li>1. 브랜드명·지역·주제를 입력합니다.</li>
-                  <li>2. 블로그·플레이스·인스타 미리보기를 확인합니다.</li>
-                  <li>3. 가입 후 작업실에서 전체 초안과 기록을 이어갑니다.</li>
-                  <li>4. 각 채널 앱에 직접 복사해 게시합니다. 자동 업로드는 하지 않습니다.</li>
-                </ol>
-              </div>
-
-              <div
-                id="landing-pricing"
-                data-briclog-anchor="pricing"
-                className="scroll-mt-24 rounded-[22px] border border-[#E7ECE8] bg-white p-6"
-              >
-                <p className="text-[12px] font-medium text-[#03A94D]">지금 무료</p>
-                <p className="mt-3 break-keep text-[15px] leading-[1.7] text-[#5F6B66]">
-                  스튜디오급 기능을 결제 없이 이용할 수 있습니다. 약관의 유료 금액은 향후 결제
-                  연동 시 적용 예정이며, 현재는 청구되지 않습니다.
-                </p>
-                <ul className="mt-4 space-y-3 text-[15px] text-[#111111]">
-                  <li className="flex items-center justify-between border-b border-[#EEF2EF] pb-3">
-                    <span className="font-semibold">이야기</span>
-                    <span className="text-[13px] text-[#5F6B66]">블로그 초안</span>
-                  </li>
-                  <li className="flex items-center justify-between border-b border-[#EEF2EF] pb-3">
-                    <span className="font-semibold">플레이스</span>
-                    <span className="text-[13px] text-[#5F6B66]">공지 톤 분리</span>
-                  </li>
-                  <li className="flex items-center justify-between">
-                    <span className="font-semibold">인스타</span>
-                    <span className="text-[13px] text-[#5F6B66]">캡션 연결</span>
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  onClick={openSignup}
-                  data-briclog-cta="start"
-                  className="mt-6 inline-flex min-h-[48px] items-center rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:opacity-92"
-                >
-                  가입 후 작업실에서 계속하기
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
+        <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간 무료 · 결제 없이 지점별 작업실을 이용할 수 있습니다.</div>
         <LandingFaqSection />
 
         <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
@@ -405,7 +253,7 @@ export default function TrendLandingPage({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-[12px] font-semibold text-[#0F6B3A]">AI 도구 · 모델</p>
-                <h2 id="weekly-ranking-heading" className="mt-2 text-[clamp(1.55rem,3.5vw,2.4rem)] font-semibold tracking-[-0.045em]">지난주 전체 순위</h2>
+                <h2 id="weekly-ranking-heading" className="mt-2 text-[clamp(1.55rem,3.5vw,2.4rem)] font-semibold tracking-[-0.045em]">주간 AI 랭킹</h2>
               </div>
               <div className="text-[13px] leading-relaxed text-[#4F5A56]">
                 <p>{weeklyPeriod} · 한국시간</p>
@@ -533,8 +381,8 @@ export default function TrendLandingPage({
             <div>
               <p className="text-[12px] font-medium text-[#5F6B66]">철학</p>
               <p className="mt-3 break-keep text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-[#111111]">
-                <span className="font-semibold">브랜드의 생각을,</span>{" "}
-                <span className="font-normal text-[#2C3531]">콘텐츠로.</span>
+                <span className="font-semibold">매장의 변화를,</span>{" "}
+                <span className="font-normal text-[#2C3531]">정확한 안내로.</span>
               </p>
             </div>
 
