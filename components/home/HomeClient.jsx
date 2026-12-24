@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import AuthForm from "@/components/AuthForm";
 import TrendLandingPage from "@/components/home/TrendLandingPage";
 import { LandingPreviewProvider } from "@/components/landing/LandingPreviewContext";
 import { recordLoginIntent } from "@/lib/analytics/signupIntent";
@@ -26,6 +25,13 @@ import { LOADING } from "@/lib/product/craft";
 import { isFastOnboarding } from "@/lib/config/productFlags";
 import { peekPublicTestSignupDraft } from "@/lib/publicTest/restorePublicTestSignupDraft";
 import { stashLandingIntentFromUrl } from "@/lib/landing/landingCreateIntent";
+
+// Do not download the account form until the existing guest modal opens.
+// Their original modal containers and callbacks are unchanged.
+const AccountFormLoading = () => <div role="status" aria-live="polite" className="rounded-2xl bg-white p-6 text-center text-sm text-[#46594e]">Loading account form… / 계정 화면을 여는 중…</div>;
+const AuthForm = dynamic(() => import("@/components/AuthForm"), {
+  ssr: false, loading: AccountFormLoading,
+});
 
 const Operations = dynamic(() => import("@/components/operations/Operations"), {
   ssr:false, loading:()=> <PageLoadingState message="지점 정보를 불러오는 중…" />

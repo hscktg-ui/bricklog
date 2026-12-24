@@ -9,15 +9,11 @@ function InitialLanding() {
     <div id="briclog-initial-loading" aria-busy="true">
       <header className={styles.loadingHeader}><Logo showIcon wordmark="BRICLOG" iconSize={28} /></header>
       <section className={[styles.hero, styles.loadingHero].join(" ")} aria-label="브릭로그 시작 화면">
-        <div className={styles.wrap}>
-          <div className={styles.copy}>
-            <p className={styles.eyebrow}><span aria-hidden="true" className={styles.brick} /> BRICLOG <span className={styles.divider} aria-hidden="true" /> LIVE LINK</p>
-            <h1>한 번 만든 링크,<br /><em>계속 쌓이는 결과.</em></h1>
-            <p className={styles.summary}>매장 하나부터 여러 지점까지, 고객 반응을 보고 오늘 할 행동 하나를 정하세요.</p>
-            <p className={styles.loadingStatus} role="status"><span aria-hidden="true" /> 브릭로그를 여는 중…</p>
-          </div>
-          <div className={styles.loadingPreview} aria-hidden="true">
-            <span /><span /><span /><span />
+        <div className={styles.quietScreen}>
+          <div className={styles.quietCenter} lang="en">
+            <h1 lang="en">Beyond <em>the link.</em></h1>
+            <p className={styles.quietDescription}>Create a live link. See how visitors respond.</p>
+            <p className={styles.quietLoading} role="status">Opening BRICLOG…</p>
           </div>
         </div>
       </section>
