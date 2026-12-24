@@ -1,0 +1,24 @@
+.box {
+  min-width:0;
+  color:#18342b;
+  overflow-wrap:anywhere;
+  line-height:1.6;
+  font-size:14px;
+  text-align:left;
+}
+.box summary { cursor:pointer; font-weight:680; padding:10px 0 }
+.box .body,.box .results { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+.box .body { padding:4px 0 10px }
+.body p,.body dl,.body dd { margin:0 }
+.box .body small { display:block; color:#50695e; font-size:13px; line-height:1.6 }
+.box .actions { display:flex; flex-wrap:wrap; gap:8px }
+.box input[hidden] { display:none }
+.box .actions button { font-size:14px; min-height:44px; background:white; color:#105039; border:1px solid #bed7ca; border-radius:11px; padding:8px 13px; cursor:pointer }
+.box .actions .pick { color:#fff; background:#066344; border-color:#066344 }
+.box .actions button:focus-visible,.box summary:focus-visible { outline:3px solid #379870; outline-offset:2px }
+.box .actions button:disabled { cursor:wait; opacity:.6 }
+.box .error { background:#ffefeb; color:#892d21; padding:10px; border-radius:10px }
+.shop { background:#f1f7f3; border-radius:14px; padding:14px }
+.shop .data { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); gap:10px; margin-top:12px; font-variant-numeric:tabular-nums }
+.shop dt { font-size:12px; color:#466353 }
+.shop dd { font-size:16px; font-weight:680; color:#005539; letter-spacing:-.02em }

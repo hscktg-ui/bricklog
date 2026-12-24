@@ -1,6 +1,7 @@
 import { requireVerifiedUser } from '@/lib/api/auth';
 import { createServiceSupabase } from '@/lib/supabase/server';
 import { respond, problem, bodyOf, throttled } from '@/lib/live/http';
+import {pages,readCounts} from '@/lib/live/weeklyData';
 import { aggregate, readForm, seoul, LINKS, EVENTS, INDEX, publicFields } from '@/lib/live/core.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -11,15 +12,6 @@ async function context(request) {
   const db=createServiceSupabase();
   return db?{db,uid:who.user.id}:{error:unavailable()};
 }
-async function pages(query) {
-  const all=[];
-  for(let from=0;;from+=500){
-    const {data,error}=await query().range(from,from+499);
-    if(error||!data)throw Error('stats read');
-    all.push(...data);
-    if(data.length<500)return all;
-  }
-}
 export async function GET(request){
   try{
     const {db,uid,error}=await context(request);if(error)return error;
@@ -28,13 +20,16 @@ export async function GET(request){
     if(!mine.length)return respond({ok:true,links:[]});
     const now=Date.now(),slugs=mine.map(l=>l.slug);
     const [counts,questions]=await Promise.all([
-      pages(()=>db.from('briclog_live_counts').select('*').in('slug',slugs).gte('day',seoul(now-29*86400000)).order('slug').order('day').order('source').order('qa')),
+      readCounts(db,slugs,now),
       pages(()=>db.from(EVENTS).select('id,slug,topic,created_at,answer,answered_at,qa').in('slug',slugs).eq('kind','inquiry')
         .gte('created_at',new Date(now-30*86400000).toISOString()).order('created_at',{ascending:false}).order('id'))
     ]);
     const links=mine.filter(l=>l.slug!==INDEX).map(l=>({...l,...aggregate(counts.filter(r=>r.slug===l.slug),now),questions:questions.filter(q=>q.slug===l.slug)}));
     const hub=slugs.includes(INDEX)?aggregate(counts.filter(r=>r.slug===INDEX),now):null;
-    return respond({ok:true,links,hub});
+    // A privileged query already scoped to this account. No visitor/session identifiers.
+    const firstDay=seoul(now-13*86400000);
+    const weekly={now,counts:counts.filter(r=>r.day>=firstDay)};
+    return respond({ok:true,links,hub,weekly});
   }catch{return unavailable()}
 }
 export async function POST(request){
