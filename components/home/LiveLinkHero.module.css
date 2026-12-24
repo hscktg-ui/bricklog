@@ -82,3 +82,16 @@
 @media(prefers-reduced-motion:reduce){.hero *, .hero *::before, .hero *::after{scroll-behavior:auto!important;transition:none!important}}
 
 @media(max-width:1023px){.hero{scroll-margin-top:136px}}
+
+/* Keep the public product promise visible while the interactive bundle loads. */
+.loadingHeader{box-sizing:border-box;min-height:66px;padding:12px max(16px,calc((100% - 1104px)/2));display:flex;align-items:center;background:#fcfcfa;border-bottom:1px solid #e7ece8}
+.loadingHero{min-height:calc(100svh - 66px)}
+.loadingStatus{display:flex;align-items:center;gap:10px;color:var(--green);font-size:14px;font-weight:700;margin-top:32px}
+.loadingStatus span{width:14px;height:14px;border-radius:50%;border:2px solid #bfd7c4;border-top-color:#007546;animation:initialSpin .9s linear infinite}
+.loadingPreview{display:grid;align-content:center;gap:16px;background:#fff9;border:1px solid #d8e3d9;border-radius:24px;min-height:488px;padding:30px;box-shadow:0 25px 60px #124a2712}
+.loadingPreview span{display:block;height:56px;border-radius:10px;background:#e8f2e8}
+.loadingPreview span:first-child{width:66%;height:27px;background:#c7dfca}
+.loadingPreview span:nth-child(3){height:140px;background:#f0f5ee}
+@keyframes initialSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.loadingHeader{min-height:66px}.loadingHero{min-height:calc(100svh - 66px)}.loadingPreview{min-height:230px;padding:18px;gap:12px}.loadingPreview span{height:38px}.loadingPreview span:nth-child(3){height:80px}.loadingStatus{margin-top:24px}}
+@media(prefers-reduced-motion:reduce){.loadingStatus span{animation:none}}
