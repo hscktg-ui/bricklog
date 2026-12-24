@@ -268,7 +268,8 @@ export default function Operations({user,profile,onLogout,onProfile}){
             <button className="bo-btn main" onClick={()=>saveDoc('반영 확인')}>승인본과 대조해 확인 기록</button></>}
         </section><aside className="bo-card"><div className="bo-row split"><h2>기본 검수</h2><Tag>{draft.text.trim()?auditState(issues):'입력 대기'}</Tag></div>
         <Findings items={issues}/>{!issues.length&&<p>{draft.text.trim()?'기본 규칙에서 충돌을 찾지 못했습니다. 누락된 조건과 문맥도 확인하세요.':'본문을 입력하면 결제, 예약, 배송, 가격, 운영시간과 지점 표기를 확인합니다.'}</p>}
-        <hr/><div className="bo-row split"><h2>AI 문맥 검토</h2><button className="bo-btn" disabled={!draft.text.trim()||draft.text.length>8000} onClick={analyze}>AI로 검토</button></div>
+        <hr/><div className="bo-row split"><h2>AI 문맥 검토</h2><button className="bo-btn" disabled={busy||!draft.text.trim()||draft.text.length>8000} onClick={analyze}>{busy?'처리 중…':'AI로 검토'}</button></div>
+        <p>기준과 어긋나는 문장, 빠진 조건, 확인이 필요한 고객 약속을 찾습니다.</p>
         <small>버튼을 누르면 지점명, 주소, 기준과 원고를 OpenAI에 보냅니다. 개인정보와 비밀정보는 제외해 주세요. 원고는 8,000자까지 지원합니다.</small>
         {draft.ai?.length?<Findings items={draft.ai.map(x=>({...x,severity:'ai'}))}/>:aiDone||draft.aiAt?<p>AI가 추가로 제안한 항목이 없습니다.</p>:null}
         <small>AI 제안은 참고용입니다. 최종 승인 전 원문과 직접 대조하세요.</small>
