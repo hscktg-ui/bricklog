@@ -7,7 +7,7 @@ import css from './ActionBoard.module.css';
 
 const PAGE_SIZE=8;
 const targets={inbox:'문의 확인',edit:'안내 수정',share:'공유 설정'};
-const modes={basic:'기본 제안',ai:'AI 추천',fallback:'기본 제안 · AI 분석 미완료'};
+const modes={basic:'기본 제안',ai:'AI 추천',saved:'오늘의 AI 추천',mixed:'AI 추천과 기본 제안',fallback:'기본 제안 · AI 분석 미완료'};
 const time=iso=>new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
 const day=iso=>iso.slice(5,10).replace('-','.');
 
@@ -30,14 +30,14 @@ function Invitation({item,disabled}){
   </details>;
 }
 
-function Card({item,qa,admin,jump,disabled}){
+function Card({item,qa,admin,jump,disabled,mixed}){
   const {slug,title,target,source}=item;
   const label=targets[target]+' →';
   const href='/?ops=1&live=1&link='+encodeURIComponent(slug)+'&action='+target+'&src='+encodeURIComponent(source||'');
   return <article className={css.card} aria-label={title}>
     <div className={css.meta}>
       <span className={css.signal}>{item.signal}</span>
-      <b>{qa?'테스트 · ':''}{item.when}</b>
+      <b>{qa?'테스트 · ':item.pickedAt?'AI '+time(item.pickedAt)+' · ':mixed?'기본 제안 · ':''}{item.when}</b>
     </div>
     <h4>{title}</h4>
     <strong>{item.headline}</strong>
@@ -94,7 +94,7 @@ function Recommendations({slugList,goal,setGoal,qa,admin,jump,disabled}){
       <button type="button" className={css.primary} onClick={()=>load(true)} disabled={locked}>
         {busy==='ai'?'지점별 분석 중…':'AI 영업 행동 추천'}
       </button>
-      <button type="button" onClick={()=>load(false)} disabled={locked}>{error?'다시 시도':'기본 제안 새로고침'}</button>
+      <button type="button" onClick={()=>load(false)} disabled={locked}>{error?'다시 시도':'최신 기록 확인'}</button>
     </div>
     <small>AI는 지점명과 답변을 제외한 활동 집계와 문의 주제를 활용합니다. 고객에게 자동으로 발송하지 않습니다.</small>
     <div role="status" aria-live="polite" className={css.status}>
@@ -105,9 +105,11 @@ function Recommendations({slugList,goal,setGoal,qa,admin,jump,disabled}){
         </>}
     </div>
     {error&&<p className={css.alert} role="alert">{error}</p>}
+    {report?.retained===false&&!busy&&<p className={css.alert}>이번 AI 추천을 저장하지 못해 이 화면에서만 볼 수 있습니다.</p>}
+    {!busy&&(report?.retained||report?.mode==='saved'||report?.mode==='mixed')&&<small>오늘의 AI 추천은 같은 목표로 작업실과 어드민에서 다시 볼 수 있어요. 지점 기록이 바뀌면 새로 분석해 주세요.</small>}
     {report?.mode==='fallback'&&!busy&&<p className={css.alert}>AI 추천을 확인하지 못해 집계에 따른 기본 제안을 표시합니다. 잠시 후 다시 요청하세요.</p>}
     {report&&<div className={css.grid} aria-busy={!!busy}>
-      {report.items.map(item=><Card key={report.asOf+item.slug} item={item} qa={qa} admin={admin} jump={jump} disabled={locked}/>)}
+      {report.items.map(item=><Card key={report.asOf+item.slug} item={item} mixed={report.mode==='mixed'} qa={qa} admin={admin} jump={jump} disabled={locked}/>)}
     </div>}
   </>;
 }
