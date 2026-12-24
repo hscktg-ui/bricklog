@@ -20,6 +20,24 @@ const inputs={name:'브랜드·지점 이름',branch:'지점명',address:'주소
 const hints={name:'예) 온결꽃집 운정점',branch:'예) 운정점',address:'도로명과 상세 호수',url:'https://',facts:'예) 24시간 운영. 결제는 카드 전용. 꽃바구니 예약 중단. 꽃다발 1만 원·2만 원.',basis:'예) 12월 24일 매장 확인',banned:'쉼표로 분리'};
 const empty=()=>({name:'',branch:'',address:'',url:'',facts:'',basis:'',banned:'',docs:[],changes:[]});
 const newCopy=()=>({title:'',text:'',kind:'원고',assignee:'',url:'',ai:[]});
+function OutcomeComparison({entries}){
+  const records=entries.filter(e=>e.values&&e.day&&e.campaign).sort((a,b)=>b.day.localeCompare(a.day));
+  const last=records[0];
+  if(!last)return null;
+  const previous=records.find(e=>e.day<last.day&&e.campaign===last.campaign);
+  const delta=k=>{
+    const current=last.values[k],prior=previous?.values[k];
+    if(current==null||prior==null)return "비교값 없음";
+    const diff=current-prior;
+    return diff===0?"변동 없음":(diff>0?"+":"")+diff.toLocaleString("ko-KR")+"건";
+  };
+  return <section className="bo-card">
+    <h2>{last.campaign} · 최근 성과</h2>
+    <p>{last.day} {previous?" · "+previous.day+" 대비":" · 같은 출처로 다음 집계를 기록하면 변화를 비교합니다."}</p>
+    <div className="bo-metrics bo-three">{["문의","방문","전환"].map(k=><div key={k}><small>{k}</small><strong>{last.values[k]?.toLocaleString('ko-KR')??"—"}</strong><small>{delta(k)}</small></div>)}</div>
+    <small>입력한 수치를 비교합니다. 같은 날 같은 출처는 마지막 기록을 사용합니다. 게시물의 직접 효과를 뜻하지 않습니다.</small>
+  </section>;
+}
 const statusOf=(s,d,all)=> d.kind==='live'&&s.unavailable?'확인 실패':recordStatus(d,s,all);
 const problem=s=>['충돌','확인 필요','확인 실패'].includes(s);
 function TextField({label,value,onChange,lines,hint,max=120,lock=false,type='text'}){
@@ -57,6 +75,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
   },[dirty,busy]);
   const all=db?.stores||[],store=all.find(a=>a.id===sid)||all[0];
   const rows=all.flatMap(s=>s.docs.map(d=>({s,d,status:statusOf(s,d,all)})));
+  const unavailable=all.filter(s=>s.unavailable&&!s.docs.some(d=>d.kind==='live'));
   const flagged=rows.filter(i=>problem(i.status)), approved=rows.filter(i=>i.status==='재확인 대기');
   const issues=store&&draft.text.trim()?scan(draft.text,store,all,draft.kind==='live'):[];
   const cached=store?.docs.find(d=>d.id===draft.id);
@@ -126,7 +145,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
       const body={text:draft.text,branch:store.name.includes(store.branch)?store.name:store.name+' '+store.branch,
         facts:[store.address,store.facts,store.banned?'금지 표현 '+store.banned:''].filter(Boolean).join('\n')};
       const {findings}=await fetchWithAuth('/api/operations/explain',{method:'POST',body:JSON.stringify(body),timeoutMs:25000});
-      setDraft({...draft,ai:findings,aiAt:NOW()});setAI(true);if(!locked)change(true);
+      setDraft({...draft,ai:findings,aiAt:NOW()});setAI(true);
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
   async function saveDoc(action){
@@ -137,7 +156,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
     if(action!=='원고 저장'&&!draft.assignee.trim())return setError('담당자를 적어 주세요.');
     const at=NOW(),next={...draft,title,text,id:draft.id||id(),at};
     if(action==='수정 승인'){
-      if(draft.ai.length&&!window.confirm('AI가 제안한 항목을 모두 직접 확인했나요?'))return;
+      if(draft.ai?.length&&!window.confirm('AI가 제안한 항목을 모두 직접 확인했나요?'))return;
       next.approved=at;next.verified=null;
     }
     if(action==='반영 확인'){
@@ -162,7 +181,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
     if(!metrics.day||!metrics.source?.trim()||!keys.some(k=>metrics[k]?.length))return setError('날짜, 집계 출처와 수치 한 개 이상을 입력해 주세요.');
     if(keys.some(k=>metrics[k]&&!/^\d{1,8}$/.test(metrics[k])))return setError('건수는 0 이상의 정수로 입력하세요.');
     const values=Object.fromEntries(keys.map(k=>[k,metrics[k]?Number(metrics[k]):null]));
-    if(await replace(diffEvent(store,{what:'성과 기록',note:metrics.day+' · '+metrics.source+' · '+keys.map(k=>k+' '+(values[k]??'미집계')).join(' / '),values,day:metrics.day}),'수치를 기록했습니다.'))measure({});
+    if(await replace(diffEvent(store,{what:'성과 기록',campaign:metrics.source.trim(),note:metrics.day+' · '+metrics.source+' · '+keys.map(k=>k+' '+(values[k]??'미집계')).join(' / '),values,day:metrics.day}),'수치를 기록했습니다.'))measure({});
   }
   function launch(){
     if(!leave())return;
@@ -197,7 +216,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
         {[['홈','전체 현황'],['지점','지점별 원고'],['검수','원고 검수'],['기록','이력·성과']].map(([to,title])=><button key={to} disabled={!store&&to!=='홈'} aria-pressed={page===to} onClick={()=>go(to)}>{title}</button>)}
       </div>
       {page==='홈'&&<>
-        {all.length?<><div className="bo-metrics">{[['등록 지점',all.length],['확인할 원고',flagged.length],['승인 대기',rows.filter(r=>r.status==='승인 대기').length],['반영 재확인',approved.length]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+        {all.length?<><div className="bo-metrics">{[['등록 지점',all.length],['확인할 항목',flagged.length+unavailable.length],['승인 대기',rows.filter(r=>r.status==='승인 대기').length],['반영 재확인',approved.length]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
         <div className="bo-grid">{all.map(s=>{
           const mine=rows.filter(r=>r.s.id===s.id), count=mine.filter(r=>problem(r.status)).length;
           return <article key={s.id} className="bo-card">
@@ -207,7 +226,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
             <div className="bo-row split"><button className="bo-link" onClick={()=>go('지점',s)}>원고 {mine.length}건 · 확인 필요 {count}건 →</button><button className="bo-btn" onClick={()=>go('검수',s)}>원고 검수</button></div>
           </article>;
         })}</div>
-        <div className="bo-card"><h2>먼저 확인할 원고</h2>{[...flagged,...approved,...rows.filter(x=>x.status==='승인 대기')].map(docRow)}{!rows.some(i=>i.status!=='원문 일치'&&i.status!=='반영 확인')&&<p>등록한 원고 중 대기 건이 없습니다. 새 공지와 기존 글을 추가해 점검하세요.</p>}</div></>:
+        <div className="bo-card"><h2>먼저 확인할 항목</h2>{unavailable.map(s=><div key={s.id} className="bo-issue stop">{s.name} · 공식 안내 조회 실패 <LinkOut url={s.url}>직접 확인</LinkOut></div>)}{[...flagged,...approved,...rows.filter(x=>x.status==='승인 대기')].map(docRow)}{!unavailable.length&&!rows.some(i=>i.status!=='원문 일치'&&i.status!=='반영 확인')&&<p>등록한 원고 중 대기 건이 없습니다. 새 공지와 기존 글을 추가해 점검하세요.</p>}</div></>:
         <div className="bo-card"><h2>어느 지점부터 확인할까요?</h2><p>지점명과 바뀐 운영 조건을 등록하고, 기존 원고를 붙여 넣어 확인하세요.</p>
           <div className="bo-row"><button className="bo-btn main" onClick={()=>go('기준',null)}>첫 기준 등록</button><button className="bo-link" onClick={launch}>기존 원고·브랜드 열기 ↗</button></div></div>}
         <small>기준과 원고는 현재 계정에 저장됩니다. 원문 일치는 수집한 홈페이지의 주요 조건에 대한 규칙 검사 결과입니다. 외부 사이트를 수정하거나 게시하지 않습니다.</small>
@@ -256,6 +275,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
         </aside></div>
       </>}
       {page==='기록'&&store&&<>
+        <OutcomeComparison entries={store.changes}/>
         <div className="bo-card"><h2>문의·방문·전환 기록</h2><small>직접 확인한 수치만 입력하세요. 빈칸은 미집계로 남습니다.</small>
         <div className="bo-grid">{['day','source','문의','방문','전환'].map(k=><TextField key={k} label={k==='day'?'집계일':k==='source'?'출처 또는 캠페인':k+' 수'} type={k==='day'?'date':k==='source'?'text':'number'} value={metrics[k]} onChange={v=>{measure({...metrics,[k]:v});change(true)}}/>)}</div>
         <button className="bo-btn" onClick={logMetrics}>성과 기록</button></div>

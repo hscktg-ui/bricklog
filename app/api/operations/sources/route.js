@@ -1,5 +1,6 @@
 import { requireVerifiedUser, isAdminEmail } from "@/lib/api/auth";
 import { checkRateLimit } from "@/lib/api/rateLimit";
+import { extractStoreArticle } from "@/lib/operations/extractStore.mjs";
 import { STORES } from "@/lib/operations/stores.mjs";
 export const runtime='nodejs';
 export const maxDuration=25;
@@ -16,10 +17,9 @@ async function readStore(s) {
     const plain=html.replace(/<(script|style|noscript|svg|head)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
       .replace(/<!--[\s\S]*?-->/g,'').replace(/<\/?(?:p|section|address|h[1-6]|div|li|dt|dd|br|article|header|main)\b[^>]*>/gi,'\n')
       .replace(/<[^>]*>/g,'').replace(/&(?:nbsp|#160);/g,' ').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ')
-      .split(/\n\s*가까운 매장\s*\n/)[0].split('\n').map(t=>t.trim()).filter(Boolean).join('\n');
-    const start=plain.indexOf(s.branch);
-    const text=plain.slice(start);
-    if(start<0||!text.includes('매장 정보')||!text.includes('결제'))throw Error('incomplete');
+       .trim();
+    const text=extractStoreArticle(plain,s.branch);
+    if(!text)throw Error('incomplete');
     if(text.length>5000)return {slug:s.slug,at,error:'원문이 길어 전체를 검수하지 못했습니다. 공식 홈페이지에서 직접 확인해 주세요.'};
     return {slug:s.slug,url:s.url,at,text};
   } catch {return {slug:s.slug,at,error:'페이지를 읽지 못했습니다. 원문을 직접 확인해 주세요.'};}
