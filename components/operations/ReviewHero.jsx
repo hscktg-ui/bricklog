@@ -62,6 +62,6 @@ export default function ReviewHero({onStart}) {
       ['내 글 바로 점검','모임 회비부터 쇼핑몰 배송 조건까지, 두 칸에 입력하면 달라진 문장을 찾을 수 있어요.'],
       ['작업실에서 AI로 검토','로그인 후 자주 쓰는 기준을 등록하고, AI로 조건이 빠졌거나 오해하기 쉬운 표현을 살펴보세요.'],
       ['수정과 게시 기록','어디에 어떤 글을 올렸는지 기록하세요. 실제 게시는 각 사이트에서 직접 진행합니다.']
-    ].map(([a,b],i)=><article key={a}><div className="bo-overline">0{i+1}</div><h2>{a}</h2><p>{b}</p>{i===1&&<button className="bo-link" type="button" onClick={onStart}>내 링크 만들기 →</button>}</article>)}</section>
+    ].map(([a,b],i)=><article key={a}><div className="bo-overline">0{i+1}</div><h2>{a}</h2><p>{b}</p>{i===1&&<button className="bo-link" type="button" onClick={onStart}>작업실에서 이어가기 →</button>}</article>)}</section>
   </section>;
 }

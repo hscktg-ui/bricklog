@@ -12,7 +12,7 @@ export default function PublicTestSignupStickyBar({ brandName, onSignup, tone = 
   const headline = brand
     ? `「${brand}」 ${PUBLIC_TEST_STICKY_SIGNUP_HEADLINE}`
     : PUBLIC_TEST_STICKY_SIGNUP_HEADLINE;
-  const cta = "내 링크 만들기";
+  const cta = "작업실에서 이어가기";
 
   return (
     <div

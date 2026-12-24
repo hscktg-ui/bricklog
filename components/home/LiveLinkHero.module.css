@@ -175,3 +175,9 @@
  .linkDisclaimer{font-size:9px}
  .quickNote{font-size:10px;margin-top:7px}
 }
+.linkInputNote{font-size:12px;line-height:1.5;color:#46594e;margin:0 0 9px}
+.linkDisclaimer{font-size:12px;color:#46594e;line-height:1.55}
+.linkResultGrid small,.quickNote{color:#46594e}
+.linkLabel{font-size:14px}
+.linkInputWrap input{font-size:16px}
+@media(max-width:760px){.linkInputWrap input,.linkInputWrap .quickPrimary{min-height:48px;font-size:16px}.linkResultGrid small,.quickNote{font-size:12px}.linkResultGrid strong{font-size:13px}.copy .summary{font-size:15px}.copy .foot{font-size:11px}.quickTextLink{min-height:44px}}

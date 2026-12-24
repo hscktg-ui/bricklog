@@ -104,11 +104,20 @@ export default function TrendLandingPage({
 }) {
   const router = useRouter();
   useEffect(() => {
-    const target=window.location.hash.slice(1);
-    if(['public-brand-test','landing-faq','ops-test','landing-pricing','quick-demo','live-example','live-workflow'].includes(target)) {
-      requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:'start'}));
-    }
-  },[]);
+    const navigateHash = () => {
+      const target = window.location.hash.slice(1);
+      if (["trend-list", "trend-search"].includes(target)) {
+        const directory = document.getElementById("ai-tool-directory");
+        if (directory) directory.open = true;
+      }
+      if (["public-brand-test", "landing-faq", "ops-test", "landing-pricing", "quick-demo", "live-example", "live-workflow", "trend-list", "trend-search", "ai-tool-directory"].includes(target)) {
+        requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: "start" }));
+      }
+    };
+    navigateHash();
+    window.addEventListener("hashchange", navigateHash);
+    return () => window.removeEventListener("hashchange", navigateHash);
+  }, []);
   const [query, setQuery] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [catalogState, setCatalogState] = useState(trendCatalog);
@@ -159,6 +168,10 @@ export default function TrendLandingPage({
   }, [browseItems, query]);
 
   const scrollTo = (id) => {
+    if (["trend-list", "trend-search"].includes(id)) {
+      const directory = document.getElementById("ai-tool-directory");
+      if (directory) directory.open = true;
+    }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -249,7 +262,7 @@ export default function TrendLandingPage({
         <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간에는 작업실을 무료로 이용할 수 있습니다.</div>
         <LandingFaqSection />
 
-        <details className="mx-auto my-8 max-w-6xl px-4">
+        <details id="ai-tool-directory" className="mx-auto my-8 max-w-6xl scroll-mt-24 px-4">
           <summary className="flex min-h-[52px] cursor-pointer items-center justify-between rounded-xl border border-[#E7ECE8] bg-white px-5 text-[14px] font-semibold text-[#4F5A56]">
             AI 도구 디렉터리 보기
             <span aria-hidden="true">＋</span>
