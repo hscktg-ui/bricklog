@@ -11,7 +11,7 @@ export default function LandingFaqSection() {
   return (
     <section
       id="landing-faq"
-      className={`${VISION_SECTION} scroll-mt-24 px-5 py-16 md:px-8 md:py-24`}
+      className={`${VISION_SECTION} scroll-mt-32 lg:scroll-mt-24 px-5 py-16 md:px-8 md:py-24`}
       aria-labelledby="landing-faq-heading"
     >
       <div className="mx-auto max-w-3xl">

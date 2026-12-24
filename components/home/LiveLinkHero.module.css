@@ -16,8 +16,69 @@
 .controls button:hover{text-decoration:underline;text-underline-offset:4px}
 
 .insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:15px;gap:8px}.insights>div{padding:8px 5px;background:#edf5ed;border-radius:10px;text-align:center}.insights strong,.insights small{display:block}.insights strong{font-size:17px;font-variant-numeric:tabular-nums;color:var(--green);font-weight:750}.demoNote{font-size:11px;color:var(--muted);line-height:1.55;margin:0}.caseLink{display:inline-flex;align-items:center;min-height:44px;color:var(--green);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);border-top:1px solid var(--line);padding:27px 0 44px;scroll-margin-top:84px}.flow article{min-width:0}.flow span{font-size:12px;font-weight:750;color:var(--green);letter-spacing:.1em}.flow h2{margin:8px 0 5px;font-size:19px;font-weight:750;letter-spacing:-.03em}.flow p{font-size:14px;color:var(--muted);line-height:1.65}.hero :is(button,a):focus-visible{outline:3px solid #397b55;outline-offset:3px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,44px);border-top:1px solid var(--line);padding:27px 0 44px;scroll-margin-top:84px}.flow article{min-width:0}.flow span{font-size:12px;font-weight:750;color:var(--green);letter-spacing:.1em}.flow h3{margin:8px 0 5px;font-size:19px;font-weight:750;letter-spacing:-.03em}.flow p{font-size:14px;color:var(--muted);line-height:1.65}.hero :is(button,a):focus-visible{outline:3px solid #397b55;outline-offset:3px}
 @media(max-width:760px){.wrap,.flow{width:calc(100% - 32px)}.wrap{grid-template-columns:1fr;padding:38px 0 26px;gap:25px}.copy h1{font-size:clamp(31px,8.5vw,45px);margin:15px 0}.summary{font-size:15px}.actions{margin-top:22px;gap:8px}.primary,.secondary{padding:10px 14px;font-size:13px}.demo{padding:17px}.flow{grid-template-columns:1fr;gap:20px;padding:24px 0 30px}}
 @media(max-width:350px){.wrap,.flow{width:calc(100% - 24px)}.demo{padding:13px}.choices{gap:4px}.preview{padding:12px}.insights{gap:4px}}
 
 @media(max-width:400px){.mark{display:none}.previewTop{gap:6px}.change{padding:5px 7px}.previewTop small{font-size:10.5px}.controls button{font-size:12px}}
+
+/* Editorial keynote: one promise, one interactive proof, one visible next step. */
+.hero{
+  --ink:#151c18;--green:#006b42;--paper:#f8faf7;--muted:#46594e;--line:#d9e4da;
+  background:radial-gradient(ellipse at 87% 10%,#dcefe0 0%,transparent 48%),var(--paper);
+}
+.wrap,.flow,.flowHeading{max-width:1184px;width:calc(100% - 64px);margin-inline:auto}
+.wrap{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(36px,6vw,88px);padding:clamp(64px,7vw,110px) 0 64px}
+.eyebrow{font-weight:800;letter-spacing:.14em}
+.eyebrow .brick{width:21px;height:11px;background:#00864c;box-shadow:5px 5px 0 #b8dec6;border-radius:2px;margin-right:6px;transform:skewY(-8deg)}
+.eyebrow .divider{height:1px;width:12px;background:#72a991}
+.copy h1{font-size:clamp(42px,4.8vw,70px);letter-spacing:-.073em;line-height:1.12;font-weight:800;margin:26px 0}
+.copy h1 em{color:#006b42}
+.summary{max-width:485px;font-size:clamp(17px,1.6vw,21px);line-height:1.65;letter-spacing:-.025em}
+.actions{margin-top:33px;gap:10px}
+.primary,.secondary{min-height:52px;gap:18px;padding:14px 22px;font-size:15px;border-radius:14px}
+.primary{background:#007546;border-color:#007546;box-shadow:0 8px 18px #00754621}
+.secondary{border-color:#a8c4b0;background:#ffffffbf}
+.foot{margin-top:17px}
+.caseLink{display:flex;justify-content:space-between;gap:12px;width:fit-content;max-width:100%;margin-top:24px;padding:11px 16px;background:#fff;border:1px solid #d9e6db;border-radius:12px;text-decoration:none}
+.caseLink small,.caseLink strong{display:block}
+.caseLink small{font-size:11px;color:var(--muted);font-weight:500;margin-top:3px}
+.caseLink:focus-visible,.caseLink:hover{border-color:#007546;background:#f1f9f0}
+.demo{position:relative;padding:clamp(19px,2.7vw,31px);border-radius:24px;box-shadow:0 25px 60px #124a2720;scroll-margin-top:136px}
+.demoTop h2{font-size:clamp(19px,2.2vw,25px);margin-top:6px}
+.badge{display:flex;align-items:center;gap:5px;border:1px solid #dce7db;border-radius:20px;background:#f4faf2;padding:6px 9px}
+.badge>span{width:7px;height:7px;border-radius:50%;background:#007546}
+.choices{margin:20px 0 14px;gap:6px}
+.choices button{border-radius:10px;min-height:44px}
+.preview{padding:17px;background:#f6f9f5}
+.notice{padding:14px}
+.insights>div{background:#f0f7ee;border:1px solid #dcebdc;padding:12px 5px}
+.insights strong{font-size:20px}
+.mark{background:var(--green)}
+.flowHeading{padding-top:28px;border-top:1px solid var(--line);scroll-margin-top:136px}
+.flowHeading h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.06em;font-weight:760;margin-top:10px}
+.flow{border-top:0;padding:21px 0 60px;gap:14px}
+.flow article{border-top:1px solid #c2d8c5;padding:17px 10px 0 0}
+.flow h3{font-size:21px;font-weight:750;margin:8px 0 5px;letter-spacing:-.035em}
+.flow p{max-width:270px}
+@media(max-width:760px){
+  .wrap,.flow,.flowHeading{width:calc(100% - 32px)}
+  .wrap{grid-template-columns:1fr;padding:32px 0 28px;gap:25px}
+  .copy h1{font-size:clamp(31px,8.9vw,45px);margin:19px 0 16px}
+  .summary{font-size:16px;line-height:1.6;max-width:425px}
+  .actions{margin-top:24px;gap:8px}
+  .primary,.secondary{min-height:48px;padding:12px 13px;font-size:13px;gap:8px}
+  .caseLink{margin-top:16px;min-height:48px;width:100%}
+  .foot{margin-top:11px}
+  .demo{padding:17px}
+  .flowHeading{padding-top:22px}
+  .flow{grid-template-columns:1fr;gap:11px;padding:14px 0 36px}
+  .flow article{display:grid;grid-template-columns:31px 1fr;gap:3px 8px;padding:12px 0}
+  .flow article span{grid-row:span 2;margin-top:4px}
+  .flow h3{margin:0;font-size:18px}
+  .flow p{grid-column:2;max-width:none}
+}
+@media(max-width:350px){.wrap,.flow,.flowHeading{width:calc(100% - 24px)}.demo{padding:13px}.primary,.secondary{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){.hero *, .hero *::before, .hero *::after{scroll-behavior:auto!important;transition:none!important}}
+
+@media(max-width:1023px){.hero{scroll-margin-top:136px}}

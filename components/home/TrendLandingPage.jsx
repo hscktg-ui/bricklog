@@ -241,6 +241,11 @@ export default function TrendLandingPage({
             </button>
           </div>
         </div>
+        <nav aria-label="빠른 탐색" className="mx-auto grid max-w-6xl grid-cols-3 border-t border-[#E7ECE8] px-2 lg:hidden">
+          <a href="#live-example" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#075F3C] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">고객 링크</a>
+          <a href="#trend-list" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">AI 랭킹</a>
+          <a href="#landing-faq" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">도움말</a>
+        </nav>
       </header>
 
       <main id="landing-main">
@@ -251,7 +256,7 @@ export default function TrendLandingPage({
         <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간에는 작업실을 무료로 이용할 수 있습니다.</div>
         <LandingFaqSection />
 
-        <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
+        <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-32 lg:scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
