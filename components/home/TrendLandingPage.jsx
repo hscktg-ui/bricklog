@@ -383,8 +383,8 @@ export default function TrendLandingPage({
             <div>
               <p className="text-[12px] font-medium text-[#5F6B66]">철학</p>
               <p className="mt-3 break-keep text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-[#111111]">
-                <span className="font-semibold">바뀐 정보를</span>{" "}
-                <span className="font-normal text-[#2C3531]">정확한 안내로.</span>
+                <span className="font-semibold">한 번 만든 링크,</span>{" "}
+                <span className="font-normal text-[#155A42]">계속 쌓이는 결과.</span>
               </p>
             </div>
 
@@ -404,7 +404,7 @@ export default function TrendLandingPage({
                     href="/help"
                     className="flex items-baseline justify-between gap-4 py-3.5 transition hover:text-[#03A94D]"
                   >
-                    <span className="break-keep text-[15px] font-medium text-[#111111]">점검과 글쓰기 도움말</span>
+                    <span className="break-keep text-[15px] font-medium text-[#111111]">고객 링크·점검 도움말</span>
                     <span className="shrink-0 text-[12px] text-[#8A948F]">도움말</span>
                   </Link>
                 </li>
