@@ -6,7 +6,8 @@ import {buildChatCompletionCreateParams} from '@/lib/llm/openaiCompletionParams'
 import {bodyOf,problem,respond} from '@/lib/live/http';
 import {LINKS,EVENTS} from '@/lib/live/core.mjs';
 import {pages,readCounts} from '@/lib/live/weeklyData';
-import {actionRequest,makePlans,modelInput,decisions} from '@/lib/live/actions.mjs';
+import {currentPicks,recordPicks} from '@/lib/live/actionPicks';
+import {actionRequest,makePlans,modelInput} from '@/lib/live/actions.mjs';
 
 export const runtime='nodejs';
 export const maxDuration=40;
@@ -62,7 +63,8 @@ export async function POST(request){
         .lte('created_at',new Date(now).toISOString()).order('created_at').order('id'))
     ]);
     const batch=makePlans({links,counts,questions,qa,goal,now});
-    const selection=ai?await choose(batch,request.signal):undefined;
-    return respond(decisions(batch,selection));
+    if(!ai)return respond(await currentPicks(db,uid,batch));
+    const selection=await choose(batch,request.signal);
+    return respond(await recordPicks(db,uid,batch,selection));
   }catch{return unavailable()}
 }

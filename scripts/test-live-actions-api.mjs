@@ -27,8 +27,10 @@ const {POST}=await import('../app/api/live/actions/route.js');
 hooks.deregister();
 
 const uid='private-owner', counts='briclog_live_counts', foreign='foreign-store';
+const cache='briclog_live_action_picks';
 const titles=['운정점','식사점','삼송점','일산호수공원점'];
 const rows={
+  [cache]:[],
   [LINKS]:[...ORDER,INDEX,foreign].map((slug,i)=>({
     slug,title:titles[i]||'private-title',owner_id:slug===foreign?'private-other':uid,
     published:true,fresh_until:null,map_url:'https://private-map.invalid/',notice:'private-notice',
@@ -46,7 +48,17 @@ state.db={
     let data=rows[table],fields='*';
     const write=()=>{writes.push(table);throw Error('unexpected write')};
     return {
-      update:write,upsert:write,insert:write,delete:write,
+      update:write,insert:write,delete:write,
+      upsert(batch,options){
+        if(table!==cache)return write();
+        writes.push({table,onConflict:options.onConflict});
+        for(const item of batch){
+          const same=data.find(x=>['owner_id','slug','goal'].every(k=>x[k]===item[k]));
+          if(same)Object.assign(same,item);
+          else data.push({...item});
+        }
+        return {error:null};
+      },
       select(keys){fields=keys;return this},
       eq(key,value){data=data.filter(x=>x[key]===value);return this},
       is(key,value){return this.eq(key,value)},
@@ -87,8 +99,9 @@ async function send(patch={},status=200,origin='https://example.invalid'){
   return body;
 }
 
-const originalNow=Date.now;
-Date.now=()=>Date.parse('2026-12-24T15:00:00Z'); // midnight, Dec 25 in Seoul
+const originalNow=Date.now, midnight=Date.parse('2026-12-24T15:00:00Z');
+let clock=midnight;
+Date.now=()=>clock;
 try{
   await send({},401);
   state.user={id:uid};
@@ -120,7 +133,9 @@ try{
   assert.ok(qa.items.every(x=>x.target==='inbox'&&x.baseline===1));
   assert.equal(calls.length,1);
   assert.ok(qa.items.every(x=>!('script' in x)));
-  const real=await send({ai:true,goal:'directions',slugs:[ORDER[1]]});
+  assert.deepEqual(writes,[]);
+  const request={goal:'directions',slugs:[ORDER[1]]};
+  const real=await send({...request,ai:true});
   assert.equal(real.mode,'ai');
   assert.equal(real.items.length,1);
   assert.equal(real.items[0].slug,ORDER[1]);
@@ -128,6 +143,45 @@ try{
   assert.equal(calls.length,2);
   const choice=Object.values(calls[1].text.format.schema.properties)[0].enum.at(-1);
   assert.equal(real.items[0].code,choice);
+  assert.deepEqual(writes,[{table:cache,onConflict:'owner_id,slug,goal'}]);
+  assert.equal(rows[cache].length,1);
+  const pick=rows[cache][0];
+  assert.deepEqual(Object.keys(pick).sort(),['code','day','goal','owner_id','picked_at','signature','slug']);
+  assert.deepEqual([pick.owner_id,pick.slug,pick.goal,pick.day,pick.code],[uid,ORDER[1],request.goal,basic.end,choice]);
+  assert.ok(pick.signature&&Number.isFinite(Date.parse(pick.picked_at)));
+
+  // A single-store AI selection survives when that store is in a different
+  // slot in the admin's multi-store view. No additional model call is needed.
+  clock+=30000;
+  const saved=await send(request);
+  assert.equal(saved.mode,'saved');
+  assert.equal(saved.items[0].code,choice);
+  const partial=await send({goal:request.goal});
+  assert.equal(partial.mode,'mixed');
+  assert.equal(partial.items.find(item=>item.slug===pick.slug).code,choice);
+  assert.equal((await send({...request,goal:'inquiry'})).mode,'basic');
+  assert.equal((await send({...request,qa:true})).mode,'basic');
+  assert.equal((await send({...request,slugs:[ORDER[2]]})).mode,'basic');
+  pick.owner_id='private-other';
+  assert.equal((await send(request)).mode,'basic');
+  pick.owner_id=uid;
+  pick.code='private-unknown-action';
+  assert.equal((await send(request)).mode,'basic');
+  pick.code=choice;
+  failTable=cache;
+  assert.equal((await send(request)).mode,'basic');
+  failTable='';
+  // Record a view via the same channel. The code is still eligible, but
+  // the stored evidence differs so the recommendation must be recomputed.
+  rows[counts].push({slug:pick.slug,source:real.items[0].source,day:basic.end,qa:false,
+    view:1,directions:0,website:0,question_open:0,inquiry:0});
+  assert.equal((await send(request)).mode,'basic');
+  rows[counts].pop();
+  clock=midnight+86400000;
+  assert.equal((await send(request)).mode,'basic');
+  clock=midnight+30000;
+  assert.equal((await send(request)).mode,'saved');
+  assert.equal(calls.length,2);
   // Only this branch has answered its test inquiry. The response must
   // keep each choice paired with the correct store even after priority sorting.
   Object.assign(rows[EVENTS][1],{answered_at:'2026-12-24T06:00:00Z',answer:'private-answer'});
@@ -153,8 +207,10 @@ try{
   const beforeLimit=reads.length;
   await send({ai:true},429);
   assert.equal(reads.length,beforeLimit);
-  assert.deepEqual(writes,[]);
+  assert.equal(calls.length,4);
+  assert.deepEqual(writes,[{table:cache,onConflict:'owner_id,slug,goal'}]);
+  assert.equal(rows[cache].length,1);
 }finally{
   Date.now=originalNow;
 }
-console.log('PASS · sales actions API ownership, QA split, 4-store batch, KST, prompt privacy, fallback and DB failures');
+console.log('PASS · actions API ownership, QA, batch, KST, private AI picks, mixed cache, invalidation, fallback and DB failures');
