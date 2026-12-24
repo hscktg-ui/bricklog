@@ -4,6 +4,7 @@ import {useMemo,useState} from 'react';
 import {fetchWithAuth} from '@/lib/api/clientAuth';
 import {buildWeekly,optionsFor,channels,goals} from '@/lib/live/weekly.mjs';
 import {INDEX} from '@/lib/live/core.mjs';
+import ActionBoard from './ActionBoard';
 import SalesCompare from './SalesCompare';
 import s from './WeeklyReport.module.css';
 
@@ -99,7 +100,11 @@ export default function WeeklyReport({links,weekly,hub,jump,disabled,initialScop
       {priorExists&&<small>직전 {number(previous.totals[k])}</small>}
     </div>)}</div>
     <small>{priorExists?'직전 7일은 '+date(previous.start)+' ~ '+date(previous.end)+'입니다.':'직전 7일에 비교할 지점 활동이 없습니다.'} 조회·클릭은 같은 탭에서 지점·행동별 하루 한 번씩 셉니다. 지도 클릭만으로 매장 방문 여부를 알 수 없어요.</small>
-    <NextStep key={JSON.stringify([scope,qa,weekly.now])} report={report} jump={jump} disabled={disabled}/>
+    <ActionBoard key={weekly.now} links={scope?links.filter(l=>l.slug===scope):links} qa={qa} jump={jump} disabled={disabled}/>
+    {report.active&&!scope&&links.length>1&&<details>
+      <summary>전체 지점에서 이번 주 우선순위 한 가지 고르기</summary>
+      <NextStep key={JSON.stringify([scope,qa,weekly.now])} report={report} jump={jump} disabled={disabled}/>
+    </details>}
     <details>
       <summary>유입 경로와 문의 주제 · 미답변 {report.unanswered}건</summary>
       {report.sources.length?<Values heading="경로" rows={report.sources.map(r=>[channels[r.source],r])}/>:<p>이 기간에 지점 활동이 없습니다.</p>}

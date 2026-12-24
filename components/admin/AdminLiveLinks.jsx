@@ -4,6 +4,7 @@ import {useEffect,useRef,useState,useCallback} from 'react';
 import {fetchWithAuth} from '@/lib/api/clientAuth';
 import {checkPublished} from '@/lib/admin/checkPublished.mjs';
 import {channels} from '@/lib/live/weekly.mjs';
+import ActionBoard from '@/components/live/ActionBoard';
 import css from './AdminLiveLinks.module.css';
 
 const num=n=>Number.isSafeInteger(n)?n.toLocaleString('ko-KR'):'—';
@@ -143,6 +144,7 @@ export default function AdminLiveLinks(){
           <small>통합 페이지 테스트 조회 {span.testHubViews}회 · 경로는 공유 주소 기준입니다. 조회와 클릭은 지점·탭·행동별로 하루 한 번씩 기록합니다.</small>
         </details>
       </div>
+      <ActionBoard links={data.mine} admin/>
       {data.mine.length>0&&<Owned links={data.mine} period={period} busy={busy} refresh={refresh}/>}
       <small>등록 계정 {data.accounts}개 · 기한이 종료된 공개 공지 {data.expired}개{result.version?' · 배포 버전 '+result.version:''}</small>
     </>}
