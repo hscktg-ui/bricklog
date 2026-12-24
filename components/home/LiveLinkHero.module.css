@@ -181,3 +181,9 @@
 .linkLabel{font-size:14px}
 .linkInputWrap input{font-size:16px}
 @media(max-width:760px){.linkInputWrap input,.linkInputWrap .quickPrimary{min-height:48px;font-size:16px}.linkResultGrid small,.quickNote{font-size:12px}.linkResultGrid strong{font-size:13px}.copy .summary{font-size:15px}.copy .foot{font-size:11px}.quickTextLink{min-height:44px}}
+
+/* Keep the post-result action clear of floating signup controls on short mobile viewports. */
+.quickCard{position:relative;isolation:isolate}
+.linkResult{scroll-margin-bottom:112px}
+.linkInputWrap .quickPrimary{position:relative;z-index:2;scroll-margin-bottom:112px}
+@media(max-width:760px){.quickCard{padding-bottom:24px}.linkInputWrap .quickPrimary{margin-bottom:12px;min-height:52px}.linkResult{margin-bottom:10px}}
