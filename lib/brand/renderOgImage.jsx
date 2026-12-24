@@ -31,7 +31,7 @@ export async function renderOgImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "72px 80px",
-          background: "#FCFCFA",
+          background: "#FAF9F5",
           fontFamily: "Pretendard",
         }}
       >
@@ -131,9 +131,8 @@ export async function renderOgImage() {
               letterSpacing: "-0.02em",
             }}
           >
-            AI 순위·랭킹,
-            <br />
-            지금을 읽다.
+            <span>한 번 만든 링크,</span>
+            <span style={{ color: "#155A42" }}>계속 쌓이는 결과.</span>
           </div>
           <div
             style={{
@@ -144,7 +143,7 @@ export async function renderOgImage() {
               maxWidth: 860,
             }}
           >
-            움직이는 도구를 보고, 브랜드 초안까지.
+            고객 안내 · QR · 조회 · 문의 · 주간 분석
           </div>
         </div>
 
@@ -160,10 +159,10 @@ export async function renderOgImage() {
             style={{
               fontSize: 26,
               fontWeight: 600,
-              color: "#03C75A",
+              color: "#155A42",
             }}
           >
-            의도 먼저, 결과 다음
+            BRICLOG
           </div>
           <div
             style={{

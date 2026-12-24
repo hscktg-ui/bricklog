@@ -35,6 +35,14 @@ export default async function HomePage({ searchParams }) {
         initialCategory={initialCategory}
       />
       {weeklyJsonLd ? <PageJsonLdScript graphs={[weeklyJsonLd]} /> : null}
+      <noscript>
+        <section style={{maxWidth: "68rem", margin: "3rem auto", padding: "0 1rem"}}>
+          <h1>한 번 만든 링크, 계속 쌓이는 결과.</h1>
+          <p>주소와 QR은 그대로, 고객 안내만 새롭게. 브릭로그에서 조회·지도 클릭·문의 접수와 주간 분석을 확인할 수 있습니다.</p>
+          <p>작업실과 가상 예시를 이용하려면 JavaScript를 활성화해 주세요.</p>
+          <a href="/help">브릭로그 도움말</a>
+        </section>
+      </noscript>
       <HomeClientLoader
         trendCatalog={trendCatalog}
         initialQuery={initialQuery}

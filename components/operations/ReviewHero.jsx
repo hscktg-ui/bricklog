@@ -37,11 +37,11 @@ export default function ReviewHero({onStart}) {
       input.current?.focus({preventScroll:true});
     });
   };
-  return <section className="bo bo-hero" id="landing-hero">
+  return <section className="bo bo-hero" id="review-tools">
     <div className="bo-hero-wrap">
       <div className="bo-title">
         <div className="bo-overline"><span className="bo-dot"/>BRICLOG &nbsp; / &nbsp; 안내글 점검</div>
-        <h1>공지에 적은 조건,<br/><em>지금도 맞나요?</em></h1>
+        <h2 className="bo-review-headline">공지에 적은 조건,<br/><em>지금도 맞나요?</em></h2>
         <p>바뀐 가격과 예약 조건을 예전 공지나 AI가 쓴 글과 비교해 보세요. 고쳐야 할 문장과 그 이유를 바로 보여드려요.</p>
         <div className="bo-row"><button type="button" className="bo-btn main" onClick={start}>내 글로 확인하기 <span aria-hidden="true">→</span></button>
         <a href="#public-brand-test" className="bo-link">새 글 만들기</a></div>
