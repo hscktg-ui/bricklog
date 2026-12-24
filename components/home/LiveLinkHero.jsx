@@ -32,11 +32,31 @@ const examples = [
 
 const initialVisit = { views: 1, clicks: 0, inquiries: 0, clicked: false, asked: false, message: "" };
 
+// Illustrative browser-only criteria. Real recommendations use owned links and verified weekly activity.
+function exampleAction(visit, action) {
+  if (visit.inquiries) return {
+    evidence: "가상 미답변 " + visit.inquiries + "건",
+    headline: "먼저 들어온 문의부터 답변하기",
+    review: "답변 후 남은 문의 수 다시 확인",
+  };
+  if (visit.clicks) return {
+    evidence: "가상 " + action + " 클릭 " + visit.clicks + "회",
+    headline: action === "지도" ? "고객이 찾아오는 길 점검하기" : "홈페이지에서 다음 단계 확인하기",
+    review: "7일 뒤 같은 경로의 클릭과 문의 비교",
+  };
+  return {
+    evidence: "가상 조회 " + visit.views + "회 · 문의 없음",
+    headline: "고객이 링크를 만나는 장소 정하기",
+    review: "7일 뒤 조회와 문의 접수 비교",
+  };
+}
+
 function LinkDemo({ sample }) {
   const [changed, setChanged] = useState(false);
   const [visit, setVisit] = useState(initialVisit);
   const [title, detail] = sample.notices[changed ? 1 : 0];
   const action = sample.website ? "홈페이지" : "지도";
+  const suggestion = exampleAction(visit, action);
   function changeNotice() {
     setChanged(!changed);
     setVisit(v => ({ ...v, message: "주소는 그대로예요. 안내 내용만 바뀌었어요." }));
@@ -81,7 +101,13 @@ function LinkDemo({ sample }) {
         <button type="button" onClick={reset}>처음부터</button>
         <button type="button" className={styles.next} onClick={nextVisitor}>다음 고객으로 보기 <span aria-hidden="true">→</span></button>
       </div>
-      <p className={styles.demoNote}>예시 화면은 실제 고객 통계가 아닙니다. 조회·클릭은 방문 또는 구매 건수가 아닙니다.</p>
+      <div className={styles.nextAction} aria-live="polite" aria-atomic="true">
+        <div className={styles.nextActionMeta}><span>다음 행동 미리보기</span><small>가상 기본 제안</small></div>
+        <p>{suggestion.evidence}</p>
+        <strong>{suggestion.headline}</strong>
+        <small className={styles.nextReview}>다시 확인 · {suggestion.review}</small>
+      </div>
+      <p className={styles.demoNote}>예시 화면은 실제 고객 통계가 아니며 AI를 호출하지 않습니다. 조회·클릭은 방문 또는 구매 건수가 아닙니다.</p>
     </>
   );
 }
@@ -118,7 +144,7 @@ export default function LiveLinkHero({ onStart }) {
         {[
           ["01","공유","같은 주소와 QR로 고객에게 최신 안내를 전달하세요."],
           ["02","확인","조회·지도 클릭·문의 접수를 지점과 경로별로 구분해 확인하세요."],
-          ["03","개선","주간 비교와 AI 운영 제안을 참고해 다음 안내를 준비하세요."],
+          ["03","개선","지점별 AI 추천에서 할 일 하나를 확인하고, 같은 지표로 결과를 비교하세요."],
         ].map(([num, title, detail]) => <article key={num}><span>{num}</span><h3>{title}</h3><p>{detail}</p></article>)}
       </div>
     </section>
