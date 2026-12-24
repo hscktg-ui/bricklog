@@ -13,7 +13,7 @@ function InitialLanding() {
           <div className={styles.copy}>
             <p className={styles.eyebrow}><span aria-hidden="true" className={styles.brick} /> BRICLOG <span className={styles.divider} aria-hidden="true" /> LIVE LINK</p>
             <h1>한 번 만든 링크,<br /><em>계속 쌓이는 결과.</em></h1>
-            <p className={styles.summary}>주소와 QR은 그대로, 고객 안내는 최신으로. 조회·지도 클릭·문의를 확인하고 다음 행동을 정하세요.</p>
+            <p className={styles.summary}>한 번 공유한 주소에서 고객의 반응을 확인하고, 지점별로 오늘 할 행동 하나를 정하세요.</p>
             <p className={styles.loadingStatus} role="status"><span aria-hidden="true" /> 브릭로그를 여는 중…</p>
           </div>
           <div className={styles.loadingPreview} aria-hidden="true">
