@@ -3,6 +3,7 @@ import { requireVerifiedUser } from "@/lib/api/auth";
 import { checkRateLimit, retryAfterSec } from "@/lib/api/rateLimit";
 import { getOpenAIClient } from "@/lib/llm/openaiSdk";
 import { buildChatCompletionCreateParams } from "@/lib/llm/openaiCompletionParams";
+import { hasOperationalCommitment } from "../../../../lib/operations/commitments.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -54,7 +55,10 @@ branch는 대상 상호·지점, facts는 제공된 지점 기준, text는 검�
 quote는 의미와 부정어를 보존한 text의 연속 원문 2~180자다. 줄임표·의역·띄어쓰기 변경을 금지한다.
 conflict는 동일 조건에서 기준과 충돌, missing_condition은 적용 기간·대상 등 필수 조건을 생략해 오해가 생기는 경우다.
 두 경우 basis는 facts 또는 branch에서 해당 기준을 그대로 복사한 연속 원문 1~180자다.
-unsupported는 기준에서 근거를 찾을 수 없는 구체적인 약속이며 basis는 빈 문자열이다. 정보 부재를 금지로 단정하지 마라.
+unsupported는 기준에 없는 구체적 거래 조건이나 서비스 약속(무료 배송, 재고 보장, 추가 할인, 픽업 가능 등)에만 사용한다. basis는 빈 문자열이다.
+facts는 운영 요약이므로 여기에 없다는 사실만으로 문제 삼지 마라. 지번 병기, 찾아오는 길, 외관·진열 설명, 개점 연혁, 사진 예시,
+일반적인 이용 절차와 키오스크 안내는 새 거래 조건이 아니다. 개점일은 영업시간이나 행사 기간이 아니다. 지번과 도로명은 다른 주소 체계다.
+이미 명시된 조건과 의미가 같으면 언급하지 마라. 약속의 문구가 분명하고 근거가 없는 경우만 인용한다. 명시적 충돌은 conflict로 우선 처리한다.
 internal은 원고 내부 모순이며 basis는 text의 다른 대목을 그대로 옮긴 2~180자다.
 같은 문제는 한 번만 반환하고 문제 없으면 findings에 빈 배열을 넣어라. 원고를 다시 작성하지 마라.`;
 
@@ -109,8 +113,9 @@ function verify(result, { text, branch, facts }) {
     let reason, suggestion;
     if (kind === "unsupported") {
       if (basis !== "") return null;
-      reason = "입력한 지점 기준에서 이 안내의 근거를 찾지 못했습니다.";
-      suggestion = field + " 정보를 확인하거나 확인 전까지 해당 안내를 빼세요.";
+      if (!hasOperationalCommitment(quote)) continue;
+      reason = "등록한 지점 기준만으로는 이 조건을 확인하기 어렵습니다.";
+      suggestion = "고객에게 안내하기 전에 매장에 " + field + " 조건을 확인하세요.";
     } else if (kind === "internal") {
       if (basis.trim().length < 2 || !text.includes(basis) || quote.includes(basis) || basis.includes(quote)) return null;
       reason = "원고의 다른 안내 ‘" + basis + "’와 내용이 다를 수 있습니다.";
