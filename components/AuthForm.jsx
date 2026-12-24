@@ -595,7 +595,7 @@ export default function AuthForm({
       {mode === MODES.signup && publicTestDraft?.brandName ? (
         <div className="mt-4 rounded-2xl border border-[var(--vision-accent-ring,rgba(3,199,90,0.22))] bg-[var(--vision-accent-soft,rgba(3,199,90,0.08))] px-4 py-3 text-center">
           <p className="text-[12px] font-semibold leading-snug text-[var(--vision-ink)]">
-            「{publicTestDraft.brandName}」 테스트 그대로 이번 달 운영이 이어집니다
+            「{publicTestDraft.brandName}」의 브랜드명·지역·주제를 다시 사용할 수 있어요.
           </p>
           {publicTestDraft.topic ? (
             <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#4E5968]">
@@ -762,7 +762,7 @@ export default function AuthForm({
               </div>
             </details>
             <p className={`text-[12px] leading-relaxed ${AUTH_MUTED_TEXT_CLASS} sm:text-[11px]`}>
-              이메일·비밀번호만으로 가입할 수 있어요. 샘플이 있으면 작업실로 바로 이어집니다.
+              이메일과 비밀번호만으로 가입할 수 있어요.
             </p>
           </>
         ) : null}
@@ -866,7 +866,7 @@ export default function AuthForm({
             className={`${AUTH_SECONDARY_BTN_CLASS} w-full max-w-xs`}
             onClick={onClose}
           >
-            가입 없이 샘플만 보기
+            가입 없이 돌아가기
           </button>
         ) : null}
         {mode === MODES.reset ? (
