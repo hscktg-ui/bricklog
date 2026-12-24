@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchWithAuth } from "@/lib/api/clientAuth";
+import WeeklyReport from "./WeeklyReport";
 import css from "./LiveManager.module.css";
 
 const API = "/api/live/manage";
@@ -9,7 +10,7 @@ const METRICS = [
   ["view","조회"], ["directions","지도 클릭"], ["website","홈페이지"],
   ["question_open","문의 열기"], ["inquiry","문의 접수"],
 ];
-const SOURCES = { direct:"직접 접속", naver:"네이버", instagram:"인스타그램", kakao:"카카오", qr:"QR", blog:"블로그", other:"기타" };
+const SOURCES = { direct:"경로 미지정", naver:"네이버", instagram:"인스타그램", kakao:"카카오", qr:"QR", blog:"블로그", other:"기타" };
 const isFixed = l => l?.brand === "grabgo" || l?.slug?.startsWith("grabgo-");
 const count = x => Number.isSafeInteger(x) && x >= 0 ? x.toLocaleString("ko-KR") : "—";
 const stamp = iso => {
@@ -80,7 +81,7 @@ async function photoData(file) {
   } finally { bitmap.close(); }
 }
 
-function Share({link,admin}) {
+function Share({link}) {
   const [source,setSource]=useState("direct");
   const [copied,setCopied]=useState("");
   const [qrFailed,setQrFailed]=useState(false);
@@ -89,15 +90,15 @@ function Share({link,admin}) {
   const href=path+suffix;
   const qr="/api/live/qr?slug="+encodeURIComponent(link.slug);
   const qa=href+(suffix?"&":"?")+"qa=1";
-  const sharePath=(label,url)=><div className={css.shareRow}>
-    <a href={url} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+  const sharePath=(label,url,preview=url)=><div className={css.shareRow}>
+    <a href={preview} target="_blank" rel="noopener noreferrer">{label} ↗</a>
     <button type="button" className={css.sub} onClick={async()=>{
       const value=new URL(url,window.location.origin).href;
       try {await navigator.clipboard.writeText(value);setCopied(url);}
       catch {window.prompt("이 주소를 복사하세요.",value);}
     }}>{copied===url?"복사됨":"주소 복사"}</button>
   </div>;
-  return <section className={css.panel}>
+  return <section id="live-share" tabIndex={-1} className={css.panel}>
     <h3>공개 링크 공유</h3>
     <div className={css.share}>
       <div>
@@ -107,9 +108,10 @@ function Share({link,admin}) {
           </select>
         </label>
         <div className={css.path}>{href}</div>
-        {sharePath("고객 화면 열기",href)}
-        {isFixed(link)&&sharePath("전체 지점 보기","/live/grabgo"+suffix)}
-        {sharePath("테스트 화면 열기",qa)}
+        <small>미리보기는 집계에서 제외됩니다. 복사한 주소는 고객용입니다.</small>
+        {sharePath("고객 화면 미리보기",href,qa)}
+        {isFixed(link)&&sharePath("전체 지점 미리보기","/live/grabgo"+suffix,"/live/grabgo"+suffix+(suffix?"&":"?")+"qa=1")}
+
       </div>
       <div className={css.qr}>
         {qrFailed?<p>QR을 표시하지 못했습니다.</p>:<>
@@ -157,6 +159,7 @@ function Inquiry({question,disabled,send,onDirty,answer}) {
 }
 
 export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
+  const [weekly,setWeekly]=useState(null);
   const [hub,setHub]=useState(null);
   const [confirmSave,setConfirmSave]=useState(null);
   const [links,setLinks]=useState(null),[selected,setSelected]=useState(idOf(initialId));
@@ -179,7 +182,7 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
     const result=await fetchWithAuth(API,{method:"GET",cache:"no-store"});
     if(seq!==request.current)return false;
     if(!result?.ok||!Array.isArray(result.links))throw Error("링크 목록을 읽을 수 없습니다.");
-    setHub(result.hub??null);setLinks(result.links);setStale(false);return true;
+    setWeekly(result.weekly??null);setHub(result.hub??null);setLinks(result.links);setStale(false);return true;
   },[]);
   useEffect(()=>{
     let active=true;
@@ -191,6 +194,18 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
   },[onDirty,unsaved]);
   const clear=()=>{setConfirmSave(null);setError("");setMessage("");};
   const leave=()=>!busy.current&&(!unsaved||window.confirm("아직 저장하지 않은 입력을 닫을까요?"));
+  const jump=(place,slug)=>{
+    const next=links?.find(l=>l.slug===slug);
+    if(!next||disabled)return;
+    if(idOf(next.store_id)!==chosen?.id){
+      if(!leave())return;
+      clear();setSelected(idOf(next.store_id));setEditor(null);setAnswers({});
+    }
+    requestAnimationFrame(()=>{
+      const el=document.getElementById('live-'+place);
+      if(el){el.scrollIntoView({block:'start'});el.focus({preventScroll:true});}
+    });
+  };
   const update=patch=>{clear();setEditor({id:chosen.id,fields:{...draft,...patch}});};
   async function reload(){
     if(!leave())return;
@@ -267,13 +282,14 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
     {(message||pending)&&<p role="status" className={css.good}>{pending?"처리 중입니다…":message}</p>}
     {!links&&!error&&<p>지점별 공개 상태를 확인하고 있습니다.</p>}
     {links&&<>
+      {!!links.length&&weekly&&<WeeklyReport links={links} weekly={weekly} hub={hub} jump={jump} disabled={disabled}/>}
       {!!links.length&&<section className={css.panel}>
-        <div className={css.row}><h3>전체 지점</h3><small>공개 {links.filter(l=>l.published).length} / 등록 {links.length}</small></div>
+        <div className={css.row}><h3>전체 지점 · 고객 기록</h3><small>공개 {links.filter(l=>l.published).length} / 등록 {links.length}</small></div>
         <Periods links={links}/>
         {hub&&<div>
           <p><b>통합 페이지 조회</b> · 오늘 {count(hub.stats?.today?.view)} · 7일 {count(hub.stats?.week?.view)} · 30일 {count(hub.stats?.month?.view)}</p>
           <small>지점 합계와 따로 집계합니다.{admin&&" 테스트 조회 "+count(hub.qa_counts?.view)+"건"}</small>
-          <div className={css.actions}><a href="/live/grabgo" target="_blank" rel="noopener noreferrer">전체 지점 보기 ↗</a>
+          <div className={css.actions}><a href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer">전체 지점 미리보기 ↗</a>
             <a download="grabgo-qr.svg" href="/api/live/qr?slug=grabgo&download=1">통합 QR 저장 ↓</a></div>
         </div>}
         {links.some(l=>l.questions.some(q=>!q.qa&&!q.answer))&&<div><b>답변을 기다리는 문의</b>
@@ -298,8 +314,8 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
           </label>
           <span className={link?.published?css.badge:css.muted}>{!link?"새 링크":link.published?"공개 중":"비공개"}</span>
         </div>
-        {link?.published&&!stale&&<Share key={link.slug} link={link} admin={admin}/>}
-        <section className={css.panel}>
+        {link?.published&&!stale&&<Share key={link.slug} link={link}/>}
+        <section id="live-edit" tabIndex={-1} className={css.panel}>
           <div className={css.row}><h3>{link?"안내 수정":"고객 안내 만들기"}</h3>
             {link&&<small>최근 저장 {localTime(link.updated_at)}</small>}
           </div>
@@ -347,7 +363,7 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
           </fieldset>
         </section>
         {link&&<>
-          <section className={css.panel}>
+          <section id="live-inbox" tabIndex={-1} className={css.panel}>
             <div className={css.row}><h3>고객 문의</h3><small>미답변 {questions.filter(q=>!q.qa&&!q.answer).length}건{questions.some(q=>q.qa)?" · 테스트 미답변 "+questions.filter(q=>q.qa&&!q.answer).length+"건":""}</small></div>
             <small>익명으로 접수한 문의입니다. 개인정보를 제외한 답변을 등록하세요. 고객은 사이트에서 확인합니다.</small>
             {!questions.length&&<p>아직 접수된 문의가 없습니다.</p>}
