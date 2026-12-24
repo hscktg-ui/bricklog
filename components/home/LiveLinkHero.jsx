@@ -112,6 +112,30 @@ function LinkDemo({ sample }) {
   );
 }
 
+function QuickExperience({ onStart }) {
+  const [tried, setTried] = useState(false);
+  return (
+    <section className={styles.quickCard} id="quick-demo" aria-label="한 번에 체험하기">
+      <div className={styles.quickTop}><p className={styles.micro}>ONE LIVE LINK</p><span className={styles.badge}><span aria-hidden="true" /> 가상 체험</span></div>
+      <div className={styles.quickSample}>
+        <div className={styles.quickIcon} aria-hidden="true">↗</div>
+        <div><strong>오늘의 꽃</strong><small>졸업식 꽃다발 2만원</small></div>
+        <span className={styles.quickPill}>고객 화면</span>
+      </div>
+      <div className={styles.quickConnector} aria-hidden="true"><span/>↓<span/></div>
+      <div className={styles.quickResult} role="status" aria-live="polite" aria-atomic="true">
+        <p className={styles.quickSignal}>{tried ? "가상 미답변 1건" : "가상 조회 1회 · 문의 없음"}</p>
+        <h2>{tried ? "먼저 들어온 문의부터 답변하기" : "고객 반응이 다음 행동을 만듭니다."}</h2>
+        <p className={styles.quickReview}>{tried ? "다시 확인 · 답변 후 남은 문의 수" : "고객으로 문의하면 다음에 할 일이 달라져요."}</p>
+      </div>
+      <button type="button" className={styles.quickPrimary} data-briclog-cta={tried ? "start" : "experience"} onClick={tried ? onStart : () => setTried(true)}>
+        <span>{tried ? "내 고객 링크 만들기" : "고객으로 가격 문의하기"}</span><span aria-hidden="true">→</span>
+      </button>
+      <div className={styles.quickNote}><p>실제 문의 전송·AI 호출 없음{tried ? " · 실제 고객 통계와 구분" : ""}</p>{tried && <button type="button" onClick={() => setTried(false)}>다시 체험</button>}</div>
+    </section>
+  );
+}
+
 export default function LiveLinkHero({ onStart }) {
   const [selected, setSelected] = useState(0);
   const sample = examples[selected];
@@ -121,24 +145,14 @@ export default function LiveLinkHero({ onStart }) {
         <div className={styles.copy}>
           <p className={styles.eyebrow}><span aria-hidden="true" className={styles.brick} /> BRICLOG <span className={styles.divider} aria-hidden="true" /> LIVE LINK</p>
           <h1 id="live-hero-title">한 번 만든 링크,<br /><em>계속 쌓이는 결과.</em></h1>
-          <p className={styles.summary}>주소와 QR은 그대로, 고객 안내는 최신으로. 조회·지도 클릭·문의를 확인하고 다음 행동을 정하세요.</p>
-          <div className={styles.actions}>
-            <button type="button" onClick={onStart} className={styles.primary} data-briclog-cta="start">무료로 시작하기 <span aria-hidden="true">→</span></button>
-            <a href="#live-example" className={styles.secondary}>가입 없이 체험하기 <span aria-hidden="true">↓</span></a>
+          <p className={styles.summary}>한 번 공유한 주소에서 고객의 반응을 확인하고, 지점별로 오늘 할 행동 하나를 정하세요.</p>
+          <div className={styles.quickLinks}>
+            <a className={styles.quickTextLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer">실제 운영 사례 <span aria-hidden="true">↗</span></a>
+            <a className={styles.quickTextLink} href="#live-example">전체 기능 체험 <span aria-hidden="true">↓</span></a>
           </div>
-          <p className={styles.foot}>베타 기간 무료 · 로그인 후 작업실에서 고객 링크 만들기</p>
-          <a className={styles.caseLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer"><span><strong>실제 운영 사례</strong><small>그랩앤고플라워 · 통계 수집 없이 보기</small></span><span aria-hidden="true">↗</span></a>
+          <p className={styles.foot}>베타 기간 무료 · 실제 사례는 통계 수집 없이 열립니다.</p>
         </div>
-        <div id="live-example" className={styles.demo}>
-          <div className={styles.demoTop}>
-            <div><p className={styles.micro}>살아있는 링크 체험</p><h2>한 주소, 언제나 최신 안내</h2></div>
-            <span className={styles.badge}><span aria-hidden="true" /> 가상 예시</span>
-          </div>
-          <div className={styles.choices} role="group" aria-label="업종별 링크 예시">
-            {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
-          </div>
-          <LinkDemo key={sample.slug} sample={sample} />
-        </div>
+        <QuickExperience onStart={onStart} />
       </div>
       <div className={styles.flowHeading} id="live-workflow"><p className={styles.micro}>하나의 링크, 세 가지 변화</p><h2>공유가 끝이 아니라 시작.</h2></div><div className={styles.flow}>
         {[
@@ -147,6 +161,20 @@ export default function LiveLinkHero({ onStart }) {
           ["03","개선","지점별 AI 추천에서 할 일 하나를 확인하고, 같은 지표로 결과를 비교하세요."],
         ].map(([num, title, detail]) => <article key={num}><span>{num}</span><h3>{title}</h3><p>{detail}</p></article>)}
       </div>
+      <section className={styles.fullExperience} id="live-example" aria-label="전체 기능 체험">
+        <div className={styles.fullIntro}><p className={styles.micro}>더 깊이 체험하기</p><h2>고객의 반응을 직접 확인하세요.</h2><p>업종을 바꾸고 공지를 수정하거나, 지도부터 문의까지 눌러 보세요. 모든 예시는 이 브라우저에서만 작동합니다.</p></div>
+        <div className={styles.demo}>
+          <div className={styles.demoTop}>
+            <div><p className={styles.micro}>살아있는 링크 체험</p><h2>한 주소, 언제나 최신 안내</h2></div>
+            <span className={styles.badge}><span aria-hidden="true" /> 가상 예시</span>
+          </div>
+          <div className={styles.choices} role="group" aria-label="업종별 링크 예시">
+            {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
+          </div>
+          <LinkDemo key={sample.slug} sample={sample} />
+          <button type="button" onClick={onStart} className={styles.fullStart} data-briclog-cta="start">무료 작업실 시작 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
     </section>
   );
 }

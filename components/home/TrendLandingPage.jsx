@@ -105,7 +105,7 @@ export default function TrendLandingPage({
   const router = useRouter();
   useEffect(() => {
     const target=window.location.hash.slice(1);
-    if(['public-brand-test','trend-list','trend-search','landing-faq','ops-test','landing-pricing','live-example','live-workflow'].includes(target)) {
+    if(['public-brand-test','trend-list','trend-search','landing-faq','ops-test','landing-pricing','quick-demo','live-example','live-workflow'].includes(target)) {
       requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:'start'}));
     }
   },[]);
@@ -206,7 +206,7 @@ export default function TrendLandingPage({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-3 py-3 md:gap-4 md:px-6">
           <Logo showIcon wordmark="BRICLOG" iconSize={28} className="items-center" onClick={() => scrollTo("landing-hero")} />
           <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] lg:flex">
-            <button type="button" onClick={() => scrollTo("live-example")} className="hover:text-[#111111]">고객 링크</button>
+            <button type="button" onClick={() => scrollTo("quick-demo")} className="hover:text-[#111111]">고객 링크</button>
             <button type="button" onClick={() => scrollTo("ops-test")} className="hover:text-[#111111]">
               안내글 점검
             </button>
@@ -235,14 +235,14 @@ export default function TrendLandingPage({
               type="button"
               onClick={() => openSignup()}
               data-briclog-cta="start"
-              className="inline-flex min-h-[42px] items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white hover:opacity-92"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-[#DCE3DF] px-3 text-[13px] font-semibold text-[#075F3C] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#087B42]"
             >
               무료 시작
             </button>
           </div>
         </div>
         <nav aria-label="빠른 탐색" className="mx-auto grid max-w-6xl grid-cols-3 border-t border-[#E7ECE8] px-2 lg:hidden">
-          <a href="#live-example" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#075F3C] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">고객 링크</a>
+          <a href="#quick-demo" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#075F3C] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">고객 링크</a>
           <a href="#trend-list" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">AI 랭킹</a>
           <a href="#landing-faq" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">도움말</a>
         </nav>
