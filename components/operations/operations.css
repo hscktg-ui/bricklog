@@ -100,3 +100,5 @@
 .bo .bo-tabs{overflow-x:auto;max-width:100%}
 .bo .bo-tabs button{flex:0 0 auto;white-space:nowrap}
 @media(max-width:480px){.bo .bo-tabs{gap:8px}.bo .bo-tabs button{font-size:12px;letter-spacing:-.035em}}
+
+.bo .bo-review-headline{margin:14px 0;font-size:clamp(24px,3.2vw,38px);line-height:1.24;letter-spacing:-.055em}.bo .bo-review-headline em{color:var(--green);font-style:normal}

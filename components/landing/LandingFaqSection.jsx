@@ -23,7 +23,7 @@ export default function LandingFaqSection() {
           시작 전에 궁금한 점
         </h2>
         <p className="mt-3 text-[16px] leading-relaxed text-[var(--vision-muted)]">
-          안내글 점검부터 AI 글쓰기까지, 자세한 사용법은{" "}
+          고객 링크, 주간 분석, 안내글 점검의 자세한 사용법은{" "}
           <Link href="/help" className="font-semibold text-[var(--vision-accent)] hover:underline">
             도움말
           </Link>

@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { readFileSync as read } from "node:fs";
+import { BRAND_META_TITLE, BRAND_META_DESCRIPTION, BRAND_LATEST_UPDATE } from "../lib/brand/copy.js";
+import { LANDING_FAQ_ITEMS } from "../lib/landing/landingFaq.js";
+
+const hero = read("components/home/LiveLinkHero.jsx", "utf8");
+const page = read("components/home/TrendLandingPage.jsx", "utf8");
+const review = read("components/operations/ReviewHero.jsx", "utf8");
+const seo = read("components/seo/SeoDiscoverabilityHero.jsx", "utf8");
+const css = read("components/home/LiveLinkHero.module.css", "utf8");
+assert.ok(page.indexOf("<LiveLinkHero") < page.indexOf("<ReviewHero"));
+assert.equal((hero.match(/<h1\b/g) ?? []).length, 1);
+assert.ok(!review.includes("<h1>"));
+assert.ok(hero.includes("가상 예시") && hero.includes("실제 고객 통계가 아닙니다"));
+assert.ok(hero.includes('href="/live/grabgo?qa=1"') && hero.includes("onClick={onStart}"));
+assert.ok(!hero.includes("fetch(") && !hero.includes("/api/live"));
+assert.ok(hero.includes("실제 매장 방문이나 구매") || hero.includes("방문 또는 구매 건수가 아닙니다"));
+assert.ok(BRAND_META_TITLE.includes("고객 링크"));
+assert.ok(BRAND_META_DESCRIPTION.includes("문의 접수"));
+assert.ok(BRAND_LATEST_UPDATE.headline.includes("주간 분석"));
+assert.ok(seo.includes("실제 매장 방문이나 구매와 구분"));
+assert.ok(seo.includes("한 번 만든 링크, 계속 쌓이는 결과."));
+assert.ok(page.includes("lg:flex"));
+assert.ok(css.includes("@media(max-width:760px)") && css.includes("focus-visible"));
+const sales = LANDING_FAQ_ITEMS.find(x=>x.id==="live_sales").a;
+assert.ok(sales.includes("브라우저에서만") && sales.includes("실시간 POS 연동") && sales.includes("아닙니다"));
+assert.ok(LANDING_FAQ_ITEMS.find(x=>x.id==="live_metrics").a.includes("실제 매장 방문이나 구매를 뜻하지 않습니다"));
+console.log("PASS · landing positioning, guest/owner paths, example isolation, SEO/FAQ metric boundaries and mobile rules");

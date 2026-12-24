@@ -40,13 +40,14 @@ export default function SeoDiscoverabilityHero({
     .slice(0, 10);
   return (
     <section id="briclog-seo-intro" className="sr-only" aria-label="브릭로그 서비스 소개">
-      <h2>{BRAND_META_TITLE_KO} — 안내글 점검과 AI 원고 검토</h2>
+      <h2>{BRAND_META_TITLE_KO} — 고객 링크·QR·유입 분석</h2>
       <p>{BRAND_META_DESCRIPTION}</p>
+      <p>한 번 만든 링크, 계속 쌓이는 결과. 주소와 QR은 그대로, 고객 안내만 새롭게.</p>
       <p>
-        카페 메뉴판, 수업 공지, 쇼핑몰 배송 안내, 모임 회비를 예시로 살펴보세요. 내 글을 붙여 넣어 기본 검사를 해볼 수 있습니다.
+        꽃집 입고 안내, 카페 메뉴, 수업 일정, 브랜드 소식을 하나의 링크로 공유하고 정보를 갱신하세요. 조회·지도 클릭·문의는 실제 매장 방문이나 구매와 구분합니다.
       </p>
       <p lang="en">{BRAND_META_DESCRIPTION_EN}</p>
-      <h2>브랜드 콘텐츠 미리보기</h2>
+      <h2>안내글 점검과 브랜드 콘텐츠 미리보기</h2>
       <p>
         브랜드명·지역·주제를 입력하면 블로그·스마트플레이스·인스타 미리보기를 받을 수 있습니다.
         가입 후 작업실에서 새 초안을 만들고 글을 검토할 수 있습니다.
@@ -87,6 +88,7 @@ export default function SeoDiscoverabilityHero({
         설명형 초안 구조로 이어갑니다. 검색 상위 노출을 보장하지는 않습니다.
       </p>
       <nav aria-label="검색용 가이드 링크">
+        <Link href="/?landing=1#live-example">고객 링크 사용 예시</Link>
         <Link href="/?landing=1#public-brand-test" data-briclog-cta="start">
           {LANDING_PRIMARY_CTA}
         </Link>

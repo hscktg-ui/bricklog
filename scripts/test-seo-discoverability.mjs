@@ -15,7 +15,7 @@ const DEFAULT_SITE_URL = "https://briclog.ai";
 const page = readFileSync("app/page.js", "utf8");
 assert.ok(page.includes("SeoDiscoverabilityHero"));
 const seoHero = readFileSync("components/seo/SeoDiscoverabilityHero.jsx", "utf8");
-assert.ok(seoHero.includes("브랜드의 생각을, 콘텐츠로"), "crawler h1 names content-first");
+assert.ok(seoHero.includes("고객 링크·QR·유입 분석"), "crawler introduction names live-link-first");
 assert.ok(seoHero.includes("LANDING_PRIMARY_CTA"), "primary CTA wired in server HTML");
 assert.ok(seoHero.includes("LANDING_SECONDARY_CTA"), "secondary CTA keeps ranking discoverability");
 assert.ok(seoHero.includes("브랜드 콘텐츠 미리보기"), "content preview section for crawlers");

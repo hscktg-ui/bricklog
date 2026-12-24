@@ -7,6 +7,7 @@ import Logo from "@/components/Logo";
 import PublicBrandTestSection from "@/components/landing/public-test/PublicBrandTestSection";
 import LandingFaqSection from "@/components/landing/LandingFaqSection";
 import ReviewHero from "@/components/operations/ReviewHero";
+import LiveLinkHero from "@/components/home/LiveLinkHero";
 import { BRICLOG_CONTACT_EMAIL } from "@/lib/brand/support";
 import { stashLandingCreateIntent } from "@/lib/landing/landingCreateIntent";
 import { LIVE_TREND_REFRESH_MS } from "@/lib/trends/liveConfig";
@@ -104,7 +105,7 @@ export default function TrendLandingPage({
   const router = useRouter();
   useEffect(() => {
     const target=window.location.hash.slice(1);
-    if(['public-brand-test','trend-list','trend-search','landing-faq','ops-test','landing-pricing'].includes(target)) {
+    if(['public-brand-test','trend-list','trend-search','landing-faq','ops-test','landing-pricing','live-example','live-workflow'].includes(target)) {
       requestAnimationFrame(()=>document.getElementById(target)?.scrollIntoView({block:'start'}));
     }
   },[]);
@@ -204,11 +205,12 @@ export default function TrendLandingPage({
       <header className="sticky top-0 z-30 border-b border-[var(--vision-line,#E7ECE8)]/80 bg-[var(--vision-paper,#FCFCFA)]/94 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-1 px-3 py-3 md:gap-4 md:px-6">
           <Logo showIcon wordmark="BRICLOG" iconSize={28} className="items-center" onClick={() => scrollTo("landing-hero")} />
-          <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] md:flex">
+          <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] lg:flex">
+            <button type="button" onClick={() => scrollTo("live-example")} className="hover:text-[#111111]">고객 링크</button>
             <button type="button" onClick={() => scrollTo("ops-test")} className="hover:text-[#111111]">
               안내글 점검
             </button>
-            <button type="button" onClick={() => scrollTo("create-with-briclog")} className="hover:text-[#111111]">
+            <button type="button" onClick={() => scrollTo("live-workflow")} className="hover:text-[#111111]">
               이용 방법
             </button>
             <button type="button" onClick={() => scrollTo("trend-list")} className="hover:text-[#111111]">
@@ -242,6 +244,7 @@ export default function TrendLandingPage({
       </header>
 
       <main id="landing-main">
+        <LiveLinkHero onStart={openSignup} />
         <ReviewHero onStart={openSignup} />
         <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup", "public_test")} />
 
