@@ -137,3 +137,41 @@
 @media(min-width:1024px){.hero:not(.loadingHero) .wrap{padding-top:clamp(68px,6vw,94px);padding-bottom:68px}}
 @media(max-width:760px){.hero:not(.loadingHero) .wrap{padding:24px 0 28px;gap:15px}.copy h1{margin:11px 0 10px}.copy .summary{font-size:15px;line-height:1.55}.quickLinks{margin-top:7px;gap:4px 18px}.quickTextLink{font-size:12px}.copy .foot{margin-top:0;font-size:11px}.quickCard{padding:16px;border-radius:20px}.quickTop{margin-bottom:12px}.quickSample{padding:10px;gap:9px}.quickIcon{width:30px;height:30px;font-size:17px}.quickSample strong{font-size:14px}.quickSample small{font-size:11px}.quickConnector{padding:3px 0}.quickResult{padding:12px;min-height:101px}.quickResult h2{font-size:18px;margin:5px 0}.quickReview{font-size:12px}.quickPrimary{margin-top:12px;min-height:48px;padding:11px 14px;font-size:14px}.quickNote{margin-top:0;min-height:29px}.fullExperience{width:calc(100% - 32px);grid-template-columns:1fr;padding:32px 0 39px;gap:18px}.fullIntro>p:last-child{max-width:none}}
 @media(max-width:350px){.quickCard{padding:13px}.quickPill{display:none}.quickResult h2{font-size:17px}.quickTextLink{min-height:40px}.quickTop .badge{font-size:10px}.fullExperience{width:calc(100% - 24px)}}
+
+
+/* URL-first, single-action first screen. The response is explicitly illustrative. */
+.linkForm{margin:0}
+.linkLabel{display:block;margin:0 0 8px;color:#26372f;font-size:13px;font-weight:750}
+.linkInputWrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.linkInputWrap input{box-sizing:border-box;width:100%;min-width:0;min-height:52px;border:1px solid #b8cbbd;border-radius:12px;background:#fff;padding:0 14px;color:#15251d;font-size:15px;outline:none}
+.linkInputWrap input:focus{border-color:#007546;box-shadow:0 0 0 3px #00754620}
+.linkInputWrap input::placeholder{color:#89958e}
+.linkInputWrap .quickPrimary{margin:0;min-height:52px}
+.linkError{margin:8px 0 0;color:#b42318;font-size:12px;line-height:1.5}
+.linkResult{margin-top:14px;border:1px solid #d7e6d8;border-radius:14px;background:#f7fbf5;padding:13px}
+.linkHost{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid #e0eadf;font-size:12px;color:#526359}
+.linkHost strong{color:#173a2b;overflow-wrap:anywhere;text-align:right}
+.linkResultGrid{display:grid;gap:10px;padding-top:11px}
+.linkResultGrid section{display:grid;gap:3px}
+.linkResultGrid small{font-size:11px;color:#66756b}
+.linkResultGrid strong{font-size:13px;line-height:1.45;color:#183d2c}
+.linkDisclaimer{margin:10px 0 0;font-size:10px;line-height:1.45;color:#6c786f}
+.quickNote{display:block;margin:10px 0 0;font-size:11px;line-height:1.55;color:#59685e}
+@media(max-width:760px){
+ .wrap,.flow,.flowHeading{width:calc(100% - 32px)}
+ .wrap{padding:23px 0 22px;gap:13px}
+ .copy h1{font-size:clamp(29px,7.6vw,36px);line-height:1.12;margin:9px 0 8px}
+ .copy .summary{font-size:13px;line-height:1.45;margin:0}
+ .copy .foot{font-size:10px;margin:6px 0 0}
+ .quickCard{padding:14px;border-radius:17px}
+ .quickTop{margin-bottom:9px}
+ .linkLabel{font-size:12px;margin-bottom:6px}
+ .linkInputWrap{gap:7px}
+ .linkInputWrap input{min-height:44px;font-size:14px}
+ .linkInputWrap .quickPrimary{min-height:44px;font-size:13px;padding:9px 13px}
+ .linkResult{margin-top:9px;padding:10px}
+ .linkResultGrid{gap:7px;padding-top:8px}
+ .linkResultGrid strong{font-size:12px}
+ .linkDisclaimer{font-size:9px}
+ .quickNote{font-size:10px;margin-top:7px}
+}

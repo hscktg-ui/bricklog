@@ -67,7 +67,7 @@ function QuotaSignupPanel({ onSignup }) {
         onClick={onSignup}
         className={`${VISION_CTA_ACCENT} w-full min-h-[48px]`}
       >
-        <span>무료로 작업실 시작하기</span>
+        <span>내 링크 만들기</span>
       </button>
     </div>
   );
@@ -588,7 +588,7 @@ export default function PublicBrandTestSection({ onSignup, onPreviewActiveChange
                   onClick={() => signup("public_test_result")}
                   className={`${VISION_CTA_ACCENT} min-h-[48px] w-full`}
                 >
-                  <span>무료로 작업실 시작하기</span>
+                  <span>내 링크 만들기</span>
                 </button>
                 <p className="mt-3 text-center text-[12px] text-[var(--vision-muted)]">
                   {result.instant ? "가상 브랜드 예시는 작업실에 저장되지 않습니다." : "가입 시 같은 탭에서 브랜드명·지역·주제를 다시 사용할 수 있습니다. 초안은 작업실에서 새로 만드세요."}

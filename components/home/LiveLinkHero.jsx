@@ -112,30 +112,77 @@ function LinkDemo({ sample }) {
   );
 }
 
+function makeLinkScenario(rawUrl) {
+  const parsed = new URL(rawUrl);
+  const seedText = (parsed.hostname + parsed.pathname + parsed.search).toLowerCase();
+  let seed = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    seed ^= seedText.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const stable = seed >>> 0;
+  const views = 18 + (stable % 53);
+  const clicks = 1 + ((stable >>> 7) % Math.max(2, Math.floor(views / 5)));
+  const targetViews = Math.ceil(views * 1.2);
+  const targetClicks = clicks + Math.max(1, Math.ceil(clicks * 0.2));
+  const action = clicks / views < 0.08
+    ? "링크 첫 화면에 가격과 문의 방법을 함께 배치하기"
+    : "문의 버튼을 첫 화면에서 바로 찾을 수 있게 정리하기";
+  return { host: parsed.hostname, views, clicks, targetViews, targetClicks, action };
+}
+
 function QuickExperience({ onStart }) {
-  const [tried, setTried] = useState(false);
+  const [url, setUrl] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const scenario = submitted ? makeLinkScenario(url) : null;
+  function submit(event) {
+    event.preventDefault();
+    if (submitted) { onStart(); return; }
+    try {
+      const parsed = new URL(url.trim());
+      if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("invalid");
+      setUrl(parsed.toString());
+      setError("");
+      setSubmitted(true);
+    } catch {
+      setError("https:// 또는 http://로 시작하는 웹사이트 주소를 입력해 주세요.");
+    }
+  }
   return (
-    <section className={styles.quickCard} id="quick-demo" aria-label="한 번에 체험하기">
-      <div className={styles.quickTop}><p className={styles.micro}>ONE LIVE LINK</p><span className={styles.badge}><span aria-hidden="true" /> 가상 체험</span></div>
-      <div className={styles.quickSample}>
-        <div className={styles.quickIcon} aria-hidden="true">↗</div>
-        <div><strong>오늘의 꽃</strong><small>졸업식 꽃다발 2만원</small></div>
-        <span className={styles.quickPill}>고객 화면</span>
+    <section className={styles.quickCard} id="quick-demo" aria-label="내 링크로 체험하기">
+      <div className={styles.quickTop}>
+        <p className={styles.micro}>BRICLOG LINK CHECK</p>
+        <span className={styles.badge}><span aria-hidden="true" /> {submitted ? "가상 체험 결과" : "무료 가상 체험"}</span>
       </div>
-      <div className={styles.quickConnector} aria-hidden="true"><span/>↓<span/></div>
-      <div className={styles.quickResult} role="status" aria-live="polite" aria-atomic="true">
-        <p className={styles.quickSignal}>{tried ? "가상 미답변 1건" : "가상 조회 1회 · 문의 없음"}</p>
-        <h2>{tried ? "먼저 들어온 문의부터 답변하기" : "고객 반응이 다음 행동을 만듭니다."}</h2>
-        <p className={styles.quickReview}>{tried ? "다시 확인 · 답변 후 남은 문의 수" : "고객으로 문의하면 다음에 할 일이 달라져요."}</p>
-      </div>
-      <button type="button" className={styles.quickPrimary} data-briclog-cta={tried ? "start" : "experience"} onClick={tried ? onStart : () => setTried(true)}>
-        <span>{tried ? "내 고객 링크 만들기" : "고객으로 가격 문의하기"}</span><span aria-hidden="true">→</span>
-      </button>
-      <div className={styles.quickNote}><p>실제 문의 전송·AI 호출 없음{tried ? " · 실제 고객 통계와 구분" : ""}</p>{tried && <button type="button" onClick={() => setTried(false)}>다시 체험</button>}</div>
+      <form className={styles.linkForm} onSubmit={submit} noValidate>
+        <label className={styles.linkLabel} htmlFor="briclog-own-link">내 고객 링크</label>
+        <div className={styles.linkInputWrap}>
+          <input id="briclog-own-link" type="url" inputMode="url" autoComplete="url" spellCheck={false}
+            placeholder="https://내매장주소.com" value={url}
+            onChange={(event) => { setUrl(event.target.value); setSubmitted(false); setError(""); }}
+            aria-describedby="briclog-link-note briclog-link-error" required />
+          <button type="submit" className={styles.quickPrimary}>
+            <span>내 링크 만들기</span><span aria-hidden="true">→</span>
+          </button>
+        </div>
+        {error && <p className={styles.linkError} id="briclog-link-error" role="alert">{error}</p>}
+      </form>
+      {submitted && (
+        <div className={styles.linkResult} role="status" aria-live="polite" aria-atomic="true">
+          <div className={styles.linkHost}><span>입력한 주소</span><strong>{scenario.host}</strong></div>
+          <div className={styles.linkResultGrid}>
+            <section><small>가상 기준값 · 최근 7일 예시</small><strong>조회 {scenario.views}회 · 문의 클릭 {scenario.clicks}회</strong></section>
+            <section><small>오늘 추천 행동</small><strong>{scenario.action}</strong></section>
+            <section><small>7일 뒤 목표 예시</small><strong>조회 {scenario.views} → {scenario.targetViews}회 · 문의 클릭 {scenario.clicks} → {scenario.targetClicks}회</strong></section>
+          </div>
+          <p className={styles.linkDisclaimer}>주소 문자열을 바탕으로 만든 가상 예시입니다. 사이트 내용·실제 고객 데이터는 읽지 않았으며, 기준값과 목표치는 실적 예측이나 보장이 아닙니다.</p>
+        </div>
+      )}
+      <p className={styles.quickNote} id="briclog-link-note">매장 하나부터 여러 지점까지, 링크별 고객 반응을 보고 오늘 할 일 하나를 정하세요.</p>
     </section>
   );
 }
-
 export default function LiveLinkHero({ onStart }) {
   const [selected, setSelected] = useState(0);
   const sample = examples[selected];
@@ -145,12 +192,8 @@ export default function LiveLinkHero({ onStart }) {
         <div className={styles.copy}>
           <p className={styles.eyebrow}><span aria-hidden="true" className={styles.brick} /> BRICLOG <span className={styles.divider} aria-hidden="true" /> LIVE LINK</p>
           <h1 id="live-hero-title">한 번 만든 링크,<br /><em>계속 쌓이는 결과.</em></h1>
-          <p className={styles.summary}>한 번 공유한 주소에서 고객의 반응을 확인하고, 지점별로 오늘 할 행동 하나를 정하세요.</p>
-          <div className={styles.quickLinks}>
-            <a className={styles.quickTextLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer">실제 운영 사례 <span aria-hidden="true">↗</span></a>
-            <a className={styles.quickTextLink} href="#live-example">전체 기능 체험 <span aria-hidden="true">↓</span></a>
-          </div>
-          <p className={styles.foot}>베타 기간 무료 · 실제 사례는 통계 수집 없이 열립니다.</p>
+          <p className={styles.summary}>여러 지점의 고객 반응을 링크 하나로 보고, 오늘 할 행동 하나를 정하세요.</p>
+          <p className={styles.foot}>주소를 붙여 넣고 10초 안에 체험해 보세요.</p>
         </div>
         <QuickExperience onStart={onStart} />
       </div>
@@ -172,7 +215,7 @@ export default function LiveLinkHero({ onStart }) {
             {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
           </div>
           <LinkDemo key={sample.slug} sample={sample} />
-          <button type="button" onClick={onStart} className={styles.fullStart} data-briclog-cta="start">무료 작업실 시작 <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onStart} className={styles.fullStart} data-briclog-cta="start">내 링크 만들기 <span aria-hidden="true">→</span></button>
         </div>
       </section>
     </section>
