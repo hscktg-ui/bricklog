@@ -241,11 +241,7 @@ export default function TrendLandingPage({
             </button>
           </div>
         </div>
-        <nav aria-label="빠른 탐색" className="mx-auto grid max-w-6xl grid-cols-3 border-t border-[#E7ECE8] px-2 lg:hidden">
-          <a href="#quick-demo" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#075F3C] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">고객 링크</a>
-          <a href="#trend-list" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">AI 랭킹</a>
-          <a href="#landing-faq" className="flex min-h-[44px] items-center justify-center text-[12px] font-semibold text-[#4F5A56] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#087B42]">도움말</a>
-        </nav>
+
       </header>
 
       <main id="landing-main">
