@@ -160,12 +160,14 @@ export default function SessionTelemetry() {
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : "";
 
   useEffect(() => {
+    if (pathname.startsWith("/live/")) return;
     const utm = persistUtmFromSearch(search);
     persistFirstTouch(pathname, utm);
     void recordVisit(pathname, utm);
   }, [pathname, search]);
 
   useEffect(() => {
+    if (pathname.startsWith("/live/")) return;
     if (!isSupabaseConfigured) return undefined;
     void sendAcquisitionStamp();
     void sendHeartbeat(pathname);
