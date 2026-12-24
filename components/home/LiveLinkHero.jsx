@@ -112,10 +112,30 @@ function LinkDemo({ sample }) {
   );
 }
 
+function makeLinkScenario(rawUrl) {
+  const parsed = new URL(rawUrl);
+  const seedText = (parsed.hostname + parsed.pathname + parsed.search).toLowerCase();
+  let seed = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    seed ^= seedText.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const stable = seed >>> 0;
+  const views = 18 + (stable % 53);
+  const clicks = 1 + ((stable >>> 7) % Math.max(2, Math.floor(views / 5)));
+  const targetViews = Math.ceil(views * 1.2);
+  const targetClicks = clicks + Math.max(1, Math.ceil(clicks * 0.2));
+  const action = clicks / views < 0.08
+    ? "링크 첫 화면에 가격과 문의 방법을 함께 배치하기"
+    : "문의 버튼을 첫 화면에서 바로 찾을 수 있게 정리하기";
+  return { host: parsed.hostname, views, clicks, targetViews, targetClicks, action };
+}
+
 function QuickExperience({ onStart }) {
   const [url, setUrl] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  const scenario = submitted ? makeLinkScenario(url) : null;
   function submit(event) {
     event.preventDefault();
     if (submitted) { onStart(); return; }
@@ -143,23 +163,23 @@ function QuickExperience({ onStart }) {
             onChange={(event) => { setUrl(event.target.value); setSubmitted(false); setError(""); }}
             aria-describedby="briclog-link-note briclog-link-error" required />
           <button type="submit" className={styles.quickPrimary}>
-            <span>{submitted ? "내 고객 링크 만들기" : "내 링크로 체험하기"}</span><span aria-hidden="true">→</span>
+            <span>내 링크 만들기</span><span aria-hidden="true">→</span>
           </button>
         </div>
         {error && <p className={styles.linkError} id="briclog-link-error" role="alert">{error}</p>}
       </form>
       {submitted && (
         <div className={styles.linkResult} role="status" aria-live="polite" aria-atomic="true">
-          <div className={styles.linkHost}><span>입력한 주소</span><strong>{new URL(url).hostname}</strong></div>
+          <div className={styles.linkHost}><span>입력한 주소</span><strong>{scenario.host}</strong></div>
           <div className={styles.linkResultGrid}>
-            <section><small>가상 고객 반응</small><strong>조회 1회 · 문의 관심 1건</strong></section>
-            <section><small>추천 행동</small><strong>가격·운영시간·문의 방법을 한 화면에 정리하기</strong></section>
-            <section><small>7일 뒤 확인 지표</small><strong>링크 조회와 문의 클릭의 변화</strong></section>
+            <section><small>가상 기준값 · 최근 7일 예시</small><strong>조회 {scenario.views}회 · 문의 클릭 {scenario.clicks}회</strong></section>
+            <section><small>오늘 추천 행동</small><strong>{scenario.action}</strong></section>
+            <section><small>7일 뒤 목표 예시</small><strong>조회 {scenario.views} → {scenario.targetViews}회 · 문의 클릭 {scenario.clicks} → {scenario.targetClicks}회</strong></section>
           </div>
-          <p className={styles.linkDisclaimer}>이 결과는 주소 입력을 이용한 가상 시나리오입니다. 실제 사이트를 읽거나 고객 통계를 조회한 결과가 아닙니다.</p>
+          <p className={styles.linkDisclaimer}>주소 문자열을 바탕으로 만든 가상 예시입니다. 사이트 내용·실제 고객 데이터는 읽지 않았으며, 기준값과 목표치는 실적 예측이나 보장이 아닙니다.</p>
         </div>
       )}
-      <p className={styles.quickNote} id="briclog-link-note">여러 지점을 운영하는 사장님을 위해, 링크 하나로 고객 반응을 보고 오늘 할 일 하나를 정합니다.</p>
+      <p className={styles.quickNote} id="briclog-link-note">매장 하나부터 여러 지점까지, 링크별 고객 반응을 보고 오늘 할 일 하나를 정하세요.</p>
     </section>
   );
 }
@@ -195,7 +215,7 @@ export default function LiveLinkHero({ onStart }) {
             {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
           </div>
           <LinkDemo key={sample.slug} sample={sample} />
-          <button type="button" onClick={onStart} className={styles.fullStart} data-briclog-cta="start">무료 작업실 시작 <span aria-hidden="true">→</span></button>
+          <button type="button" onClick={onStart} className={styles.fullStart} data-briclog-cta="start">내 링크 만들기 <span aria-hidden="true">→</span></button>
         </div>
       </section>
     </section>
