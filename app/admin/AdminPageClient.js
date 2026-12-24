@@ -8,6 +8,7 @@ import Toast from "@/components/Toast";
 import AuthForm from "@/components/AuthForm";
 import AutoEvolutionStatusPanel from "@/components/admin/AutoEvolutionStatusPanel";
 import HaeshinContentHub from "@/components/admin/HaeshinContentHub";
+import AdminLiveLinks from "@/components/admin/AdminLiveLinks";
 import AdminDashboard from "@/components/admin/AdminDashboard";
 import AdminAdvisoryPanel from "@/components/admin/AdminAdvisoryPanel";
 import AdminOpsHub from "@/components/admin/AdminOpsHub";
@@ -68,6 +69,7 @@ export default function AdminPageClient() {
   const [qualityOpsLoading, setQualityOpsLoading] = useState(false);
   const [adminSection, setAdminSection] = useState("now");
   const [showDetailMetrics, setShowDetailMetrics] = useState(false);
+  const [sitePulse,setSitePulse] = useState(null);
   const [signupFunnel, setSignupFunnel] = useState(null);
   const pollRef = useRef(null);
 
@@ -248,6 +250,7 @@ export default function AdminPageClient() {
     try {
       const data = await fetchWithAuth("/api/admin/live");
       setSignupFunnel(data.funnel || null);
+      setSitePulse(data.live || null);
     } catch {
       setSignupFunnel(null);
     }
@@ -279,6 +282,7 @@ export default function AdminPageClient() {
       setAdvisory(data.advisory || null);
       setQualityOps(data.qualityOps || null);
       setSignupFunnel(data.funnel || null);
+      setSitePulse(data.live || null);
     } catch (err) {
       showToast(err.message, "error");
       // fallback parallel if bootstrap unavailable
@@ -304,6 +308,7 @@ export default function AdminPageClient() {
     try {
       const data = await fetchWithAuth("/api/admin/pulse");
       if (data.funnel) setSignupFunnel(data.funnel);
+      setSitePulse(data.live || null);
       if (data.qualityOps) setQualityOps(data.qualityOps);
     } catch {
       /* quiet */
@@ -365,6 +370,7 @@ export default function AdminPageClient() {
     if (pollRef.current) clearInterval(pollRef.current);
     let ticks = 0;
     pollRef.current = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       ticks += 1;
       loadPulse();
       // heavy refresh every ~3 min
@@ -373,7 +379,10 @@ export default function AdminPageClient() {
         loadAdvisory({ quiet: true });
       }
     }, 60_000);
+    const wake = () => { if (document.visibilityState === "visible") loadPulse(); };
+    document.addEventListener("visibilitychange",wake);
     return () => {
+      document.removeEventListener("visibilitychange",wake);
       if (pollRef.current) clearInterval(pollRef.current);
       pollRef.current = null;
     };
@@ -389,12 +398,13 @@ export default function AdminPageClient() {
   const commandCenter = useMemo(
     () =>
       buildAdminCommandCenter({
+        signupFunnel,sitePulse,
         advisory,
         qualityOps,
         stats,
         errors,
       }),
-    [advisory, qualityOps, stats, errors]
+    [advisory, qualityOps, stats, errors, signupFunnel, sitePulse]
   );
 
   const commandLoading =
@@ -499,7 +509,7 @@ export default function AdminPageClient() {
   }
 
   const mem = stats?.memory;
-  const operatorEmail = user.email || profile?.email || "";
+  const today = signupFunnel?.today;
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -512,18 +522,18 @@ export default function AdminPageClient() {
       <div className={ADMIN_INNER}>
         <header className="mb-7 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 max-w-xl">
-            <p className={ADMIN_EYEBROW}>System · Console</p>
-            <h1 className={`${ADMIN_HEADLINE}`}>오늘 해야 할 일</h1>
+            <p className={ADMIN_EYEBROW}>BRICLOG · 관리자</p>
+            <h1 className={ADMIN_HEADLINE}>운영 현황</h1>
             <p className={`${ADMIN_SUB} mt-2`}>
-              {operatorEmail ? `${operatorEmail} · ` : ""}
-              상태 → 위험 → 유입 → 품질 → 운영 액션. 카드 나열이 아니라 한 문장으로
-              읽히게 둡니다.
+              오늘 사이트 순방문 {today?.uniqueVisitors ?? "—"}{today?.uniqueVisitorsTruncated ? "+" : ""} · 가입 버튼 클릭 {today?.signupIntents ?? "—"} · 가입 {today?.signups ?? "—"} · 오류 {sitePulse?.errorsToday ?? "—"}
             </p>
+            <p className="mt-1 text-xs text-[#52665b]">한국시간 기준 · 순방문은 사이트 세션 수이며 고객 링크 조회와 따로 집계합니다.</p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Link href="/" className={ADMIN_GHOST_BTN}>
+            <Link href="/?ops=1" className={ADMIN_GHOST_BTN}>
               작업실로
             </Link>
+            <Link href="/?landing=1" className={ADMIN_GHOST_BTN}>공개 홈</Link>
             <button type="button" onClick={() => void handleSignOut()} className={ADMIN_LINK}>
               로그아웃
             </button>
@@ -538,17 +548,20 @@ export default function AdminPageClient() {
           </ul>
         )}
 
-        <AdminCommandCenter
-          view={commandCenter}
-          loading={commandLoading}
-          onNavigateSection={setAdminSection}
-        />
+        {!commandLoading && commandCenter?.pulse==="urgent" && adminSection!=="quality" && (
+          <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            {commandCenter.editorialVerdict}{" "}
+            <button type="button" className="underline" onClick={()=>setAdminSection(commandCenter.nowActions?.length?"growth":"system")}>상세 확인</button>
+          </div>
+        )}
 
         <AdminSectionNav active={adminSection} onChange={setAdminSection} />
 
         {adminSection === "now" && (
           <>
-            {/* 상태·위험(커맨드) → 할 일 → 트렌드 → 유입 */}
+            <AdminLiveLinks key={user.id} />
+            <details className="mb-6">
+            <summary className="mb-3 cursor-pointer text-sm font-semibold">콘텐츠 운영 조언과 검토 대기 항목</summary>
             <AdminAdvisoryPanel
               advisory={advisory}
               loading={advisoryLoading}
@@ -558,6 +571,7 @@ export default function AdminPageClient() {
               onApproveInsight={approveInsight}
               compact
             />
+            </details>
             <AdminTrendStrip
               trendSystem={stats?.dashboard?.trendSystem || null}
               onOpenSystem={() => {
@@ -595,6 +609,12 @@ export default function AdminPageClient() {
 
         {adminSection === "quality" && (
           <>
+        <AdminCommandCenter
+          view={commandCenter}
+          loading={commandLoading}
+          onNavigateSection={setAdminSection}
+        />
+
             <AdminQualityOpsPanel
               snapshot={qualityOps}
               loading={qualityOpsLoading}
@@ -628,7 +648,7 @@ export default function AdminPageClient() {
                         onClick={() => void runTrendNow()}
                         className="rounded-lg border border-[#111111] bg-[#111111] px-3 py-2 text-[12px] font-semibold text-white"
                       >
-                        RUN NOW
+                        트렌드 지금 갱신
                       </button>
                     </div>
                     <AdminDashboard
@@ -637,16 +657,16 @@ export default function AdminPageClient() {
                     />
 
             <section className="mt-8">
-              <h2 className="text-[15px] font-bold">레거시 요약</h2>
+              <h2 className="text-[15px] font-bold">콘텐츠 작업실 요약</h2>
               <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard label="전체 브랜드" value={stats.brandCount} />
                 <StatCard
-                  label="오늘 AI 생성(usage_logs)"
-                  value={stats.aiGenerationsToday ?? stats.openaiCallsToday}
+                  label="오늘 AI 원고 생성 요청"
+                  value={stats.aiGenerationsToday ?? stats.openaiCallsToday ?? "—"}
                 />
                 <StatCard
-                  label="오늘 generations 테이블"
-                  value={stats.generationsToday}
+                  label="오늘 생성 기록"
+                  value={stats.generationsToday ?? "—"}
                 />
                 <StatCard
                   label="오늘 이미지 생성"
@@ -732,8 +752,8 @@ export default function AdminPageClient() {
                     small
                   />
                   <StatCard
-                    label="AI·메모리 오류(최근)"
-                    value={mem.aiFailuresToday ?? 0}
+                    label="오늘 AI·메모리 관련 오류"
+                    value={mem.aiFailuresToday ?? "—"}
                     small
                   />
                 </div>
@@ -785,4 +805,3 @@ export default function AdminPageClient() {
     </div>
   );
 }
-

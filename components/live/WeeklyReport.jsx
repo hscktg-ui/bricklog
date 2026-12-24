@@ -68,8 +68,8 @@ function NextStep({report,jump,disabled}){
   </div>;
 }
 
-export default function WeeklyReport({links,weekly,hub,jump,disabled}){
-  const [selected,setSelected]=useState(''),[qa,setQA]=useState(false);
+export default function WeeklyReport({links,weekly,hub,jump,disabled,initialScope=""}){
+  const [selected,setSelected]=useState(initialScope),[qa,setQA]=useState(false);
   const scope=links.some(l=>l.slug===selected)?selected:'';
   const report=useMemo(()=>buildWeekly({links:hub?[...links,{slug:INDEX}]:links,questions:links.flatMap(l=>l.questions),
     counts:weekly.counts,now:weekly.now,scope,qa}),[links,weekly,scope,qa,hub]);

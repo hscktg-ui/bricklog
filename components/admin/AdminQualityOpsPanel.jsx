@@ -138,7 +138,7 @@ export default function AdminQualityOpsPanel({
       </div>
       ) : (
         <p className="text-[12px] text-[#8B95A1]">
-          배치·루브릭 상세 · {formatKst(snapshot.generatedAt)}
+          콘텐츠 품질 검사 기록 · 화면 조회 {formatKst(snapshot.generatedAt)}
         </p>
       )}
 
@@ -162,11 +162,11 @@ export default function AdminQualityOpsPanel({
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-[#E8EBED] p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[14px] font-bold">Cross-channel 배치</h3>
+            <h3 className="text-[14px] font-bold">채널별 원고 검사</h3>
             {crossChannel ? (
               <span className="flex items-center gap-1.5 text-[11px] text-[#8B95A1]">
                 <StatusDot status={crossChannel.status} />
-                {crossChannel.freshness?.label}
+                {formatKst(crossChannel.freshness?.at)} · {crossChannel.freshness?.label}
               </span>
             ) : null}
           </div>
@@ -209,11 +209,11 @@ export default function AdminQualityOpsPanel({
         </div>
 
         <div className="rounded-xl border border-[#E8EBED] p-4">
-          <h3 className="text-[14px] font-bold">준비도 루브릭</h3>
+          <h3 className="text-[14px] font-bold">제품 준비도 평가</h3>
           {readiness ? (
             <>
               <p className="mt-1 text-[11px] text-[#8B95A1]">
-                {readiness.freshness?.label} · 기능 {readiness.functionalTotal} + UX{" "}
+                {formatKst(readiness.freshness?.at)} · {readiness.freshness?.label} · 기능 {readiness.functionalTotal} + UX{" "}
                 {readiness.userTotal}
               </p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">

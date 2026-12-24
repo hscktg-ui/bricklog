@@ -160,6 +160,8 @@ function Inquiry({question,disabled,send,onDirty,answer}) {
 
 export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
   const [weekly,setWeekly]=useState(null);
+  const [scope,setScope]=useState("");
+  const firstLoad=useRef(true);
   const [hub,setHub]=useState(null);
   const [confirmSave,setConfirmSave]=useState(null);
   const [links,setLinks]=useState(null),[selected,setSelected]=useState(idOf(initialId));
@@ -182,6 +184,13 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
     const result=await fetchWithAuth(API,{method:"GET",cache:"no-store"});
     if(seq!==request.current)return false;
     if(!result?.ok||!Array.isArray(result.links))throw Error("링크 목록을 읽을 수 없습니다.");
+    if(firstLoad.current){
+      firstLoad.current=false;
+      const slug=new URLSearchParams(window.location.search).get("link");
+      const target=slug&&result.links.find(l=>l.slug===slug);
+      if(target){setSelected(idOf(target.store_id));setScope(target.slug);}
+      else if(slug)setError("이 계정에 해당 링크가 없습니다. 아래에서 지점을 선택하세요.");
+    }
     setWeekly(result.weekly??null);setHub(result.hub??null);setLinks(result.links);setStale(false);return true;
   },[]);
   useEffect(()=>{
@@ -282,7 +291,7 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
     {(message||pending)&&<p role="status" className={css.good}>{pending?"처리 중입니다…":message}</p>}
     {!links&&!error&&<p>지점별 공개 상태를 확인하고 있습니다.</p>}
     {links&&<>
-      {!!links.length&&weekly&&<WeeklyReport links={links} weekly={weekly} hub={hub} jump={jump} disabled={disabled}/>}
+      {!!links.length&&weekly&&<WeeklyReport initialScope={scope} links={links} weekly={weekly} hub={hub} jump={jump} disabled={disabled}/>}
       {!!links.length&&<section className={css.panel}>
         <div className={css.row}><h3>전체 지점 · 고객 기록</h3><small>공개 {links.filter(l=>l.published).length} / 등록 {links.length}</small></div>
         <Periods links={links}/>
@@ -300,7 +309,7 @@ export default function LiveManager({stores=[],admin=false,initialId,onDirty}) {
           <Metrics heading="지점" rows={links.map(l=>[l.title,l.stats?.month])}/>
         </details>
       </section>}
-      {!chosen?<div className={css.panel}><h3>먼저 지점을 추가하세요</h3><p>지점 등록 후 이곳에서 소개와 공지를 작성하고 고객에게 공유할 수 있습니다.</p></div>:<>
+      {!chosen?null:<>
         <div className={css.row}>
           <label className={css.picker}>관리할 지점
             <select disabled={pending} value={chosen.id} onChange={e=>{

@@ -4,11 +4,87 @@ import { useState } from "react";
 import styles from "./LiveLinkHero.module.css";
 
 const examples = [
-  { label: "꽃집", name: "오늘의 꽃", notice: "졸업식 꽃다발 안내", detail: "새 소식과 가격을 같은 주소에서 수정합니다.", action: "매장 위치" },
-  { label: "카페", name: "오늘의 메뉴", notice: "시즌 음료 안내", detail: "메뉴 변경이나 품절 안내를 갱신합니다.", action: "매장 위치" },
-  { label: "강사", name: "이번 주 수업", notice: "수업 및 일정 안내", detail: "신청할 수 있는 일정과 안내를 관리합니다.", action: "수업 문의" },
-  { label: "브랜드", name: "브랜드 소식", notice: "새 소식과 상품 안내", detail: "채널마다 같은 최신 안내를 공유합니다.", action: "홈페이지" },
+  {
+    label: "꽃집", name: "오늘의 꽃", slug: "flowers", topic: "가격",
+    notices: [["졸업식 꽃다발", "한 다발에 2만 원이에요. 저녁 7시까지 열어요."],
+      ["오늘 꽃다발은 모두 팔렸어요", "내일 오전 10시에 새 꽃다발을 만나요."]],
+    destination: "정문을 지나 왼쪽 첫 번째 꽃집이에요.",
+  },
+  {
+    label: "카페", name: "오후 커피", slug: "coffee", topic: "메뉴",
+    notices: [["딸기 라떼가 나왔어요", "생딸기를 넣은 겨울 한정 메뉴예요. 한 잔에 6천 원입니다."],
+      ["딸기 라떼는 오늘 품절이에요", "따뜻한 유자차는 저녁 8시까지 주문할 수 있어요."]],
+    destination: "공원 입구 맞은편의 초록색 문을 찾으세요.",
+  },
+  {
+    label: "강사", name: "소담 공방", slug: "class", topic: "일정",
+    notices: [["토요일 수채화 수업", "오후 2시에 시작해요. 그림 도구는 공방에서 준비해요."],
+      ["토요일 수업 시간을 변경했어요", "한 시간 늦춰 오후 3시에 시작해요. 장소는 같아요."]],
+    destination: "건물 2층, 계단 오른편의 공방이에요.",
+  },
+  {
+    label: "브랜드", name: "하루 문구", slug: "shop", topic: "배송", website: true,
+    notices: [["새해 다이어리 예약", "금요일까지 주문하면 다음 주 월요일에 발송해요."],
+      ["다이어리 발송을 시작했어요", "주문 내역에서 배송 상태를 확인해 주세요."]],
+    destination: "브랜드 홈페이지의 주문 내역으로 연결되는 예시예요.",
+  },
 ];
+
+const initialVisit = { views: 1, clicks: 0, inquiries: 0, clicked: false, asked: false, message: "" };
+
+function LinkDemo({ sample }) {
+  const [changed, setChanged] = useState(false);
+  const [visit, setVisit] = useState(initialVisit);
+  const [title, detail] = sample.notices[changed ? 1 : 0];
+  const action = sample.website ? "홈페이지" : "지도";
+  function changeNotice() {
+    setChanged(!changed);
+    setVisit(v => ({ ...v, message: "주소는 그대로예요. 안내 내용만 바뀌었어요." }));
+  }
+  function clickDestination() {
+    setVisit(v => ({ ...v, clicks: v.clicks + (v.clicked ? 0 : 1), clicked: true,
+      message: v.clicked ? "이 체험에서는 같은 고객의 반복 클릭을 한 번만 세요." : sample.destination }));
+  }
+  function ask() {
+    setVisit(v => ({ ...v, inquiries: v.inquiries + (v.asked ? 0 : 1), asked: true,
+      message: v.asked ? "다음 고객으로 바꾸면 다시 체험할 수 있어요." : sample.topic + " 문의를 체험했어요. 실제 전송은 없어요." }));
+  }
+  function nextVisitor() {
+    setVisit(v => ({ ...v, views: v.views + 1, clicked: false, asked: false,
+      message: "새 가상 고객이 같은 주소에서 최신 안내를 봤어요." }));
+  }
+  function reset() {
+    setChanged(false);
+    setVisit(initialVisit);
+  }
+  return (
+    <>
+      <div className={styles.preview}>
+        <div className={styles.previewTop}>
+          <span className={styles.mark} aria-hidden="true">↗</span>
+          <div><strong>{sample.name}</strong><small>예시 주소 · /live/{sample.slug}</small></div>
+          <button type="button" className={styles.change} onClick={changeNotice}>{changed ? "이전 공지 보기" : "공지 바꿔보기"}</button>
+        </div>
+        <div className={styles.notice} aria-live="polite" aria-atomic="true"><strong>{title}</strong><p>{detail}</p></div>
+        <div className={styles.previewActions} role="group" aria-label="가상 고객으로 체험">
+          <button type="button" onClick={clickDestination}>{action} 보기</button>
+          <button type="button" onClick={ask}>{sample.topic} 문의</button>
+        </div>
+        <p className={styles.feedback} role="status">{visit.message || "첫 가상 고객이 링크를 열었어요. 버튼을 눌러 보세요."}</p>
+      </div>
+      <div className={styles.insights} aria-live="polite" aria-atomic="true">
+        <div><small>조회</small><strong>{visit.views}회</strong></div>
+        <div><small>{action} 클릭</small><strong>{visit.clicks}회</strong></div>
+        <div><small>문의 접수</small><strong>{visit.inquiries}건</strong></div>
+      </div>
+      <div className={styles.controls}>
+        <button type="button" onClick={reset}>처음부터</button>
+        <button type="button" className={styles.next} onClick={nextVisitor}>다음 고객으로 보기 <span aria-hidden="true">→</span></button>
+      </div>
+      <p className={styles.demoNote}>예시 화면은 실제 고객 통계가 아닙니다. 조회·클릭은 방문 또는 구매 건수가 아닙니다.</p>
+    </>
+  );
+}
 
 export default function LiveLinkHero({ onStart }) {
   const [selected, setSelected] = useState(0);
@@ -22,7 +98,7 @@ export default function LiveLinkHero({ onStart }) {
           <p className={styles.summary}>주소와 QR은 그대로, 고객 안내만 새롭게. 조회·지도 클릭·문의 접수를 지점과 경로별로 확인하고 주간 분석으로 다음 행동을 정하세요.</p>
           <div className={styles.actions}>
             <button type="button" onClick={onStart} className={styles.primary} data-briclog-cta="start">무료 작업실 시작 <span aria-hidden="true">→</span></button>
-            <a href="#live-example" className={styles.secondary}>가입 없이 예시 보기 <span aria-hidden="true">↓</span></a>
+            <a href="#live-example" className={styles.secondary}>가입 없이 체험하기 <span aria-hidden="true">↓</span></a>
           </div>
           <p className={styles.foot}>베타 기간 무료 · 로그인 후 작업실의 고객 링크 메뉴에서 시작</p>
           <a className={styles.caseLink} href="/live/grabgo?qa=1" target="_blank" rel="noopener noreferrer">실제 운영 사례 · 그랩앤고플라워 (통계 제외) ↗</a>
@@ -35,17 +111,7 @@ export default function LiveLinkHero({ onStart }) {
           <div className={styles.choices} role="group" aria-label="업종별 링크 예시">
             {examples.map((example, idx) => <button key={example.label} type="button" aria-pressed={selected === idx} onClick={() => setSelected(idx)}>{example.label}</button>)}
           </div>
-          <div className={styles.preview} aria-live="polite">
-            <div className={styles.previewTop}><span className={styles.mark} aria-hidden="true">↗</span><div><strong>{sample.name}</strong><small>공유하는 고객 화면 예시</small></div><span className={styles.active}>공개 안내</span></div>
-            <div className={styles.notice}><strong>{sample.notice}</strong><p>{sample.detail}</p></div>
-            <div className={styles.previewActions}><span>{sample.action}</span><span>문의 안내</span></div>
-          </div>
-          <div className={styles.insights}>
-            <div><strong>조회</strong><small>링크 반응</small></div>
-            <div><strong>지도 클릭</strong><small>길찾기 관심</small></div>
-            <div><strong>문의 접수</strong><small>고객 질문</small></div>
-          </div>
-          <p className={styles.demoNote}>예시 화면은 실제 고객 통계가 아닙니다. 조회·클릭은 방문 또는 구매 건수가 아닙니다.</p>
+          <LinkDemo key={sample.slug} sample={sample} />
         </div>
       </div>
       <div className={styles.flow} id="live-workflow">
