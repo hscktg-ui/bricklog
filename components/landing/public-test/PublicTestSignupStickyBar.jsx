@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  PUBLIC_TEST_STICKY_SIGNUP_CTA,
   PUBLIC_TEST_STICKY_SIGNUP_HEADLINE,
 } from "@/lib/brand/copy";
 import { VISION_CTA_ACCENT } from "@/lib/landing/vision2030Styles";
@@ -13,14 +12,7 @@ export default function PublicTestSignupStickyBar({ brandName, onSignup, tone = 
   const headline = brand
     ? `「${brand}」 ${PUBLIC_TEST_STICKY_SIGNUP_HEADLINE}`
     : PUBLIC_TEST_STICKY_SIGNUP_HEADLINE;
-  const cta =
-    tone === "quota"
-      ? "무료로 가입 · 이번 달 운영 이어가기"
-      : tone === "error"
-        ? brand
-          ? `「${brand}」 작업실에서 무료로 이어가기`
-          : "무료로 가입하고 작업실에서 다시 쓰기"
-        : PUBLIC_TEST_STICKY_SIGNUP_CTA;
+  const cta = "내 링크 만들기";
 
   return (
     <div
