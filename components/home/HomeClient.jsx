@@ -253,6 +253,7 @@ export default function HomeClient({
   }, [toast.visible, toast.message, toast.type]);
 
   const openAuth = useCallback((mode, source) => {
+    setStudio(source === "public_test");
     if (mode !== "signup") {
       const src = source || "auth_modal";
       recordLoginIntent(src);
@@ -262,6 +263,7 @@ export default function HomeClient({
   }, []);
 
   const openStart = useCallback(() => {
+    setStudio(false);
     setAuthMode("signup");
   }, []);
 
@@ -331,8 +333,8 @@ export default function HomeClient({
             trendCatalog={trendCatalog}
             initialQuery={initialQuery}
             initialCategory={initialCategory}
-            onAuthOpen={user && forceLanding ? () => setForceLanding(false) : openAuth}
-            onStart={user && forceLanding ? () => setForceLanding(false) : openStart}
+            onAuthOpen={user && forceLanding ? (_, source) => { setStudio(source === "public_test"); setForceLanding(false); } : openAuth}
+            onStart={user && forceLanding ? () => { setStudio(false); setForceLanding(false); } : openStart}
           />
           <Toast
             visible={toast.visible}
@@ -369,8 +371,8 @@ export default function HomeClient({
           trendCatalog={trendCatalog}
           initialQuery={initialQuery}
           initialCategory={initialCategory}
-          onAuthOpen={user && forceLanding ? () => setForceLanding(false) : openAuth}
-          onStart={user && forceLanding ? () => setForceLanding(false) : openStart}
+          onAuthOpen={user && forceLanding ? (_, source) => { setStudio(source === "public_test"); setForceLanding(false); } : openAuth}
+          onStart={user && forceLanding ? () => { setStudio(false); setForceLanding(false); } : openStart}
         />
         {authMode && (
           <div

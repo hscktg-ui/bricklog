@@ -16,8 +16,8 @@ const NOW=()=>new Date().toISOString();
 const id=()=>crypto.randomUUID();
 const date=t=> t ? new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) : '확인 전';
 const safe=url=>/^https:\/\/[^\s]+$/i.test(url||'')?url:'';
-const inputs={name:'브랜드·지점 이름',branch:'지점명',address:'주소',url:'공식 페이지 주소',facts:'운영 기준',basis:'기준 출처와 적용일',banned:'사용하지 않을 표현'};
-const hints={name:'예) 온결꽃집 운정점',branch:'예) 운정점',address:'도로명과 상세 호수',url:'https://',facts:'예) 24시간 운영. 결제는 카드 전용. 꽃바구니 예약 중단. 꽃다발 1만 원·2만 원.',basis:'예) 12월 24일 매장 확인',banned:'쉼표로 분리'};
+const inputs={name:'이름 (가게·수업·모임 등)',branch:'지점명 (선택)',address:'주소 (선택)',url:'참고 링크 (선택)',facts:'지금 맞는 정보',basis:'확인한 자료와 날짜',banned:'사용하지 않을 표현 (선택)'};
+const hints={name:'예) 주말 도예 수업',branch:'지점이 여러 곳일 때만 적어 주세요',address:'도로명과 상세 호수',url:'https://',facts:'예) 수업료 1회 5만 원. 당일 예약 불가.',basis:'예) 12월 24일 수업 공지',banned:'쉼표로 분리'};
 const empty=()=>({name:'',branch:'',address:'',url:'',facts:'',basis:'',banned:'',docs:[],changes:[]});
 const newCopy=()=>({title:'',text:'',kind:'원고',assignee:'',url:'',ai:[]});
 function OutcomeComparison({entries}){
@@ -126,12 +126,12 @@ export default function Operations({user,profile,onLogout,onProfile}){
   async function saveStore(){
     const cleaned={...edit};
     for(const k of Object.keys(inputs))cleaned[k]=(edit[k]||'').trim();
-    if(!cleaned.name||!cleaned.branch||!cleaned.facts||!cleaned.basis)return setError('이름, 지점명, 운영 기준과 출처를 입력하세요.');
-    if(cleaned.url&&!safe(cleaned.url))return setError('공식 주소는 https://로 시작해야 합니다.');
-    if(all.some(s=>s.id!==cleaned.id&&s.name===cleaned.name&&s.branch===cleaned.branch))return setError('같은 이름의 지점이 등록되어 있습니다.');
+    if(!cleaned.name||!cleaned.facts||!cleaned.basis)return setError('이름과 현재 정보, 확인한 자료와 날짜를 입력하세요.');
+    if(cleaned.url&&!safe(cleaned.url))return setError('참고 링크는 https://로 시작해야 합니다.');
+    if(all.some(s=>s.id!==cleaned.id&&s.name===cleaned.name&&s.branch===cleaned.branch))return setError('같은 이름과 지점으로 등록한 기준이 있습니다.');
     if(auditText(cleaned.facts).some(i=>i.severity==='block'))return setError('운영 기준 안에 모순되는 문장이 있습니다. 가능 여부를 하나로 정리해 주세요.');
-    const next=edit.id?revisedStore(store,cleaned,NOW()):diffEvent({...cleaned,id:id(),updated:NOW()},{what:'지점 등록',note:cleaned.basis});
-    if(await (edit.id?replace(next,'저장한 원고를 최신 기준으로 재검수했습니다.'):write([...all,next],'지점 기준을 등록했습니다.'))){
+    const next=edit.id?revisedStore(store,cleaned,NOW()):diffEvent({...cleaned,id:id(),updated:NOW()},{what:'기준 등록',note:cleaned.basis});
+    if(await (edit.id?replace(next,'저장한 원고를 최신 기준으로 재검수했습니다.'):write([...all,next],'기준을 등록했습니다.'))){
       pick(next.id);view('지점');setEdit(next);
     }
   }
@@ -205,39 +205,39 @@ export default function Operations({user,profile,onLogout,onProfile}){
       </div>
     </div></header>
     <main id="landing-main" className="bo-wrap bo-main">
-      <div className="bo-row split"><div><div className="bo-overline">BRICLOG &nbsp; / &nbsp; OPERATIONS</div><h1>지점 운영</h1></div>
+      <div className="bo-row split"><div><div className="bo-overline">BRICLOG &nbsp; / &nbsp; OPERATIONS</div><h1>{admin?'지점 운영':'안내글 작업실'}</h1></div>
       <div className="bo-row">{admin&&db&&<button className="bo-btn" disabled={busy} onClick={refreshSites}>{all.some(s=>s.slug)?'4개점 홈페이지 다시 점검':'그랩앤고 4개점 불러와 점검'}</button>}
-        <button className="bo-btn main" disabled={!db||busy} onClick={()=>go('기준',null)}>＋ 지점 추가</button>
+        <button className="bo-btn main" disabled={!db||busy} onClick={()=>go('기준',null)}>{admin?'＋ 지점 추가':'＋ 기준 추가'}</button>
       </div></div>
       {error&&<p className="bo-issue stop" role="alert">{error}</p>}
       {busy||msg?<p className="bo-info" role="status">{busy?'처리 중입니다…':msg}</p>:null}
       {!db&&!error&&<p>지점 정보를 불러오는 중입니다…</p>}
       {db&&<fieldset disabled={busy} className="bo-fieldset"><div className="bo-tabs">
-        {[['홈','전체 현황'],['지점','지점별 원고'],['검수','원고 검수'],['기록','이력·성과']].map(([to,title])=><button key={to} disabled={!store&&to!=='홈'} aria-pressed={page===to} onClick={()=>go(to)}>{title}</button>)}
+        {[['홈','전체 현황'],['지점',admin?'지점별 원고':'내 원고'],['검수','원고 검수'],['기록','이력·성과']].map(([to,title])=><button key={to} disabled={!store&&to!=='홈'} aria-pressed={page===to} onClick={()=>go(to)}>{title}</button>)}
       </div>
       {page==='홈'&&<>
-        {all.length?<><div className="bo-metrics">{[['등록 지점',all.length],['확인할 항목',flagged.length+unavailable.length],['승인 대기',rows.filter(r=>r.status==='승인 대기').length],['반영 재확인',approved.length]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
+        {all.length?<><div className="bo-metrics">{[[admin?'등록 지점':'등록한 기준',all.length],['확인할 항목',flagged.length+unavailable.length],['승인 대기',rows.filter(r=>r.status==='승인 대기').length],['반영 재확인',approved.length]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
         <div className="bo-grid">{all.map(s=>{
           const mine=rows.filter(r=>r.s.id===s.id), count=mine.filter(r=>problem(r.status)).length;
           return <article key={s.id} className="bo-card">
-            <div className="bo-row split"><h2>{s.name}</h2><Tag>{s.unavailable?'확인 실패':count?'확인 필요':mine.some(r=>r.d.kind==='live')?'원문 일치':mine.length?'검수됨':'원고 없음'}</Tag></div>
-            <p>{s.address||s.branch}</p><p className="bo-muted">{s.facts}</p>
+            <div className="bo-row split"><h2>{s.name}{s.branch&&!s.name.includes(s.branch)?' · '+s.branch:''}</h2><Tag>{s.unavailable?'확인 실패':count?'확인 필요':mine.some(r=>r.d.kind==='live')?'원문 일치':mine.length?'검수됨':'원고 없음'}</Tag></div>
+            {s.address&&<p>{s.address}</p>}<p className="bo-muted">{s.facts}</p>
             <small>{s.unavailable||(s.checked?'공식 홈페이지 조회 · '+date(s.checked):'기준 등록 · '+date(s.updated))}</small>
             <div className="bo-row split"><button className="bo-link" onClick={()=>go('지점',s)}>원고 {mine.length}건 · 확인 필요 {count}건 →</button><button className="bo-btn" onClick={()=>go('검수',s)}>원고 검수</button></div>
           </article>;
         })}</div>
         <div className="bo-card"><h2>먼저 확인할 항목</h2>{unavailable.map(s=><div key={s.id} className="bo-issue stop">{s.name} · 공식 안내 조회 실패 <LinkOut url={s.url}>직접 확인</LinkOut></div>)}{[...flagged,...approved,...rows.filter(x=>x.status==='승인 대기')].map(docRow)}{!unavailable.length&&!rows.some(i=>i.status!=='원문 일치'&&i.status!=='반영 확인')&&<p>등록한 원고 중 대기 건이 없습니다. 새 공지와 기존 글을 추가해 점검하세요.</p>}</div></>:
-        <div className="bo-card"><h2>어느 지점부터 확인할까요?</h2><p>지점명과 바뀐 운영 조건을 등록하고, 기존 원고를 붙여 넣어 확인하세요.</p>
+        <div className="bo-card"><h2>어떤 안내글을 확인할까요?</h2><p>가게 한 곳, 수업 하나, 작은 모임도 괜찮아요. 이름과 현재 조건, 확인한 자료를 등록하고 점검할 글을 붙여 넣으세요.</p>
           <div className="bo-row"><button className="bo-btn main" onClick={()=>go('기준',null)}>첫 기준 등록</button><button className="bo-link" onClick={launch}>기존 원고·브랜드 열기 ↗</button></div></div>}
         <small>기준과 원고는 현재 계정에 저장됩니다. 원문 일치는 수집한 홈페이지의 주요 조건에 대한 규칙 검사 결과입니다. 외부 사이트를 수정하거나 게시하지 않습니다.</small>
       </>}
-      {page==='기준'&&<section className="bo-card"><h2>{edit.id?'지점 기준 수정':'새 지점 등록'}</h2>
+      {page==='기준'&&<section className="bo-card"><h2>{edit.id?'기준 수정':'새 기준 등록'}</h2>
         <div className="bo-grid">{Object.keys(inputs).slice(0,4).map(editField)}</div>{editField('facts')}
         <div className="bo-grid">{editField('basis')}{editField('banned')}</div>
-        <small>기준을 변경하면 해당 지점의 기존 승인과 반영 확인을 해제하고, 최신 기준으로 다시 검사합니다. 이전 내역은 이력에 남습니다.</small>
+        <small>{edit.id?'기준이 바뀌면 기존 승인과 반영 확인이 해제됩니다. 이전 내역은 이력에 남습니다.':'지점이나 주소가 없어도 됩니다. 링크는 참고용이며, 점검할 글은 직접 붙여 넣어 주세요.'}</small>
         <div className="bo-row"><button className="bo-btn main" onClick={saveStore}>기준 저장</button><button className="bo-link" onClick={()=>go('홈')}>취소</button></div></section>}
       {store&&['지점','검수','기록'].includes(page)&&<div className="bo-row split">
-        <select aria-label="점검 지점" value={store.id} onChange={e=>go(page,all.find(a=>a.id===e.target.value))}>{all.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
+        <select aria-label="점검할 기준" value={store.id} onChange={e=>go(page,all.find(a=>a.id===e.target.value))}>{all.map(s=><option key={s.id} value={s.id}>{s.name}{s.branch&&!s.name.includes(s.branch)?' · '+s.branch:''}</option>)}</select>
         <div className="bo-row"><LinkOut url={store.url}>공식 페이지</LinkOut><LinkOut url={storeBySlug(store.slug)?.naver}>네이버</LinkOut><button className="bo-link" onClick={()=>go('기준',store)}>기준 수정</button></div>
       </div>}
       {page==='지점'&&store&&<>
@@ -270,7 +270,7 @@ export default function Operations({user,profile,onLogout,onProfile}){
         <Findings items={issues}/>{!issues.length&&<p>{draft.text.trim()?'기본 규칙에서 충돌을 찾지 못했습니다. 누락된 조건과 문맥도 확인하세요.':'본문을 입력하면 결제, 예약, 배송, 가격, 운영시간과 지점 표기를 확인합니다.'}</p>}
         <hr/><div className="bo-row split"><h2>AI 문맥 검토</h2><button className="bo-btn" disabled={busy||!draft.text.trim()||draft.text.length>8000} onClick={analyze}>{busy?'처리 중…':'AI로 검토'}</button></div>
         <p>기준과 어긋나는 문장, 빠진 조건, 확인이 필요한 고객 약속을 찾습니다.</p>
-        <small>버튼을 누르면 지점명, 주소, 기준과 원고를 OpenAI에 보냅니다. 개인정보와 비밀정보는 제외해 주세요. 원고는 8,000자까지 지원합니다.</small>
+        <small>버튼을 누르면 등록한 이름과 지점명, 주소, 기준, 원고를 OpenAI에 보냅니다. 개인정보와 비밀정보는 제외해 주세요. 원고는 8,000자까지 지원합니다.</small>
         {draft.ai?.length?<Findings items={draft.ai.map(x=>({...x,severity:'ai'}))}/>:aiDone||draft.aiAt?<p>AI가 추가로 제안한 항목이 없습니다.</p>:null}
         <small>AI 제안은 참고용입니다. 최종 승인 전 원문과 직접 대조하세요.</small>
         </aside></div>

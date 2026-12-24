@@ -206,10 +206,10 @@ export default function TrendLandingPage({
           <Logo showIcon wordmark="BRICLOG" iconSize={28} className="items-center" onClick={() => scrollTo("landing-hero")} />
           <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#5F6B66] md:flex">
             <button type="button" onClick={() => scrollTo("ops-test")} className="hover:text-[#111111]">
-              즉시 검수
+              안내글 점검
             </button>
             <button type="button" onClick={() => scrollTo("create-with-briclog")} className="hover:text-[#111111]">
-              기능
+              이용 방법
             </button>
             <button type="button" onClick={() => scrollTo("trend-list")} className="hover:text-[#111111]">
               AI 트렌드
@@ -243,9 +243,9 @@ export default function TrendLandingPage({
 
       <main id="landing-main">
         <ReviewHero onStart={openSignup} />
-        <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup")} />
+        <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup", "public_test")} />
 
-        <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간 무료 · 결제 없이 지점별 작업실을 이용할 수 있습니다.</div>
+        <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간에는 작업실을 무료로 이용할 수 있습니다.</div>
         <LandingFaqSection />
 
         <section id="trend-list" aria-labelledby="weekly-ranking-heading" className="scroll-mt-20 border-t border-[#E7ECE8] px-4 py-9 md:px-6 md:py-12">
@@ -283,8 +283,7 @@ export default function TrendLandingPage({
               <span className="block font-normal text-[#2C3531]">필요할 때 살펴보세요.</span>
             </h2>
             <p className="mt-4 max-w-2xl break-keep text-[15px] leading-[1.75] text-[#5F6B66]">
-              콘텐츠 제작이 본 서비스입니다. 아래 순위는 운영자가 참고할 수 있는 보조 탐색
-              영역이며, 수집 상태와 출처를 함께 표시합니다.
+              글쓰기, 이미지 제작 등 필요한 작업에 맞춰 도구를 찾아보세요.
             </p>
 
             <form onSubmit={handleSearchSubmit} className="mt-8">
@@ -381,7 +380,7 @@ export default function TrendLandingPage({
             <div>
               <p className="text-[12px] font-medium text-[#5F6B66]">철학</p>
               <p className="mt-3 break-keep text-[clamp(1.5rem,3vw,2.1rem)] leading-[1.35] text-[#111111]">
-                <span className="font-semibold">매장의 변화를,</span>{" "}
+                <span className="font-semibold">바뀐 정보를</span>{" "}
                 <span className="font-normal text-[#2C3531]">정확한 안내로.</span>
               </p>
             </div>
@@ -402,7 +401,7 @@ export default function TrendLandingPage({
                     href="/help"
                     className="flex items-baseline justify-between gap-4 py-3.5 transition hover:text-[#03A94D]"
                   >
-                    <span className="break-keep text-[15px] font-medium text-[#111111]">초안 생성 후 복사·게시</span>
+                    <span className="break-keep text-[15px] font-medium text-[#111111]">점검과 글쓰기 도움말</span>
                     <span className="shrink-0 text-[12px] text-[#8A948F]">도움말</span>
                   </Link>
                 </li>
