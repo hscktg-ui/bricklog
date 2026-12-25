@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync, readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { probeLogin } from "./lib/asyncProbeAuth.mjs";
+import { probeLogin, probeFailureMessage } from "./lib/asyncProbeAuth.mjs";
 import { applyV2AxisResearch } from "../lib/content/applyV2AxisResearch.js";
 import { mergeWorkspaceBrandIntoInput } from "../lib/workspace/brandFormSync.js";
 import { slimBlogApiPayload } from "../lib/generation/slimBlogApiPayload.js";
@@ -87,7 +87,8 @@ async function generateResearchAsync(fv, token) {
 
 const auth = await probeLogin({ ...process.env, BASE_URL:BASE });
 if (!auth.ok) {
-  console.error("auth fail", auth.reason);
+  const prefix = process.env.GITHUB_ACTIONS === "true" ? "::error title=Production SLA::" : "";
+  console.error(prefix + auth.reason, probeFailureMessage(auth));
   process.exit(1);
 }
 
