@@ -68,6 +68,23 @@ export default async function GuidePage({ params }) {
             </Link>
           </div>
 
+          {page.linkCheckBridge && (
+            <section aria-labelledby="guide-link-check" className="mt-8 rounded-2xl border border-[#D8E5DD] bg-white p-6">
+              <h2 id="guide-link-check" className="text-[18px] font-bold text-[#191F28]">
+                {page.linkCheckBridge.heading}
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#4E5968]">{page.linkCheckBridge.body}</p>
+              <Link
+                href={page.linkCheckBridge.href}
+                className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-[#106B38] px-5 py-3 text-[14px] font-bold text-[#106B38] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#106B38]"
+              >
+                {page.linkCheckBridge.cta}
+                <span aria-hidden="true" className="ml-2">→</span>
+              </Link>
+              <p className="mt-3 text-[13px] leading-relaxed text-[#4E5968]">{page.linkCheckBridge.note}</p>
+            </section>
+          )}
+
           <nav className="mt-10 flex flex-wrap gap-3 text-[12px]">
             <Link href="/guides" className="text-[#03A94D] hover:underline">
               ← 가이드 목록
