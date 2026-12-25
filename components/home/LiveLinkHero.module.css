@@ -238,3 +238,14 @@
 .quietScreen[lang=ko] .quietNote,.quietScreen[lang=ko] .quietDisclaimer{font-size:13px;font-weight:450;line-height:1.65;letter-spacing:-.018em}
 .quietScreen[lang=ko] .quietInput input{letter-spacing:-.015em;font-weight:450}
 .quietScreen[lang=ko] .quietResult h1{letter-spacing:-.045em;font-weight:700;line-height:1.27}
+
+/* A single next step backed by input-format evidence, not simulated metrics. */
+.quietSignalLabel{color:var(--green);font-size:12px;font-weight:650;margin:0 0 8px}
+.checkEvidence{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;color:var(--muted)}
+.checkEvidence small{display:block;color:var(--green);font-size:13px;font-weight:650}
+.checkEvidence p{font-size:14px;line-height:1.65;letter-spacing:-.01em;margin:8px 0 0}
+.checkEvidence p:first-of-type{font-weight:600;color:var(--ink)}
+.quietScreen[lang=en] .quietResult h1{font-size:clamp(32px,4.5vw,60px);line-height:1.1}
+.quietResult .quietHost{margin:12px 0 22px}
+.quietResult .quietKicker{margin-bottom:9px}
+@media(max-width:760px){.quietResult .quietBack{margin-bottom:10px}.quietResult .quietHost{margin-bottom:13px}.checkEvidence{padding:12px 0}.checkEvidence p{font-size:13px;line-height:1.55;margin-top:6px}.quietResult .quietDisclaimer{margin:12px 0 14px}.quietResult .quietAccountNote{margin-top:7px}}

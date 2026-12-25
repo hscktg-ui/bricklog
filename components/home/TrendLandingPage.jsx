@@ -103,7 +103,7 @@ export default function TrendLandingPage({
   onStart,
 }) {
   const router = useRouter();
-  const [entryLocale, setEntryLocale] = useState("en");
+  const [entryLocale, setEntryLocale] = useState("ko");
   useEffect(() => {
     try {
       const saved = localStorage.getItem("briclog-entry-locale");
