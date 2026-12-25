@@ -86,3 +86,89 @@
   .board label select {font-size:16px}
   .card strong {font-size:16px}
 }
+
+.overview {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px 14px;
+  padding:10px 12px;
+  background:#e1efe7;
+  border-radius:12px;
+  color:#204b3b;
+  font-size:13px;
+}
+.overview>b {margin-right:auto}
+.overview span {white-space:nowrap}
+.overview span b {margin-left:3px;color:var(--sales-accent)}
+.board .notice {padding:9px 10px;color:#075938;background:#e3f4e9;border-radius:8px;font-size:13px}
+.history,.run,.confirm,.record {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:6px;
+  font-size:13px;
+}
+.run {
+  padding:12px;
+  background:#f4f8f6;
+  border:1px solid #d5e8df;
+  border-radius:12px;
+}
+.run .row {color:var(--sales-accent);font-size:12px;gap:4px 8px}
+.run .row span {font-weight:600}
+.run>b {font-size:15px;letter-spacing:-.025em}
+.comparison {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 0;
+  padding:10px;
+  border-radius:9px;
+  background:#fff;
+}
+.comparison>b {grid-column:1/-1;font-size:13px;font-weight:650}
+.comparison>div {display:flex;flex-direction:column;justify-content:space-between}
+.comparison>div:first-of-type {padding-right:8px;color:#476354}
+.comparison>div+div {padding-left:10px;border-left:1px solid #dce6df;color:var(--sales-accent)}
+.comparison div b {font-size:20px;line-height:1.3;letter-spacing:-.025em}
+.learning {margin:3px 0;padding-left:10px;border-left:3px solid #529375}
+.learning b {display:block;margin-bottom:4px;color:var(--sales-accent)}
+.board .history summary,.board .help summary {
+  cursor:pointer;
+  color:var(--sales-accent);
+  font-size:13px;
+  font-weight:650;
+  padding:8px 0;
+}
+.help p {font-size:13px;color:#465f51}
+.help p+p,.history .run+.run {margin-top:6px}
+.runControls {display:flex;align-items:start;gap:7px;flex-wrap:wrap}
+.runControls .record {flex:1 1 108px}
+.board .runControls .link {margin-top:0;flex:1 1 108px}
+.board .undo {
+  justify-self:start;
+  min-height:36px;
+  border:0;
+  padding:4px 0;
+  font-size:12.5px;
+  font-weight:500;
+  background:transparent;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  color:#526459;
+}
+.confirm {
+  padding:10px;
+  border-radius:10px;
+  border:1px solid #dedcca;
+  color:#52472f;
+  background:#fffdf6;
+}
+.record:has(.confirm),.record:has(small) {flex-basis:100%}
+.board .exclude {color:#892f20;border-color:#e7b7b1}
+@media(max-width:540px){
+  .overview>b {width:100%}
+  .runControls .record,.board .runControls .link {flex-basis:100%}
+  .run {padding:10px}
+  .comparison {padding:8px}
+  .comparison div b {font-size:18px}
+}

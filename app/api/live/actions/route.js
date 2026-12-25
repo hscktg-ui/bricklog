@@ -6,6 +6,7 @@ import {buildChatCompletionCreateParams} from '@/lib/llm/openaiCompletionParams'
 import {bodyOf,problem,respond} from '@/lib/live/http';
 import {LINKS,EVENTS} from '@/lib/live/core.mjs';
 import {pages,readCounts} from '@/lib/live/weeklyData';
+import {readRuns,withHistory} from '@/lib/live/actionRuns.mjs';
 import {currentPicks,recordPicks} from '@/lib/live/actionPicks';
 import {actionRequest,makePlans,modelInput} from '@/lib/live/actions.mjs';
 
@@ -17,6 +18,9 @@ recent는 한국시간으로 오늘을 포함한 7일, previous는 직전 7일�
 미답변이 최우선입니다. 그 다음에는 해당 지점의 구체적인 문의 주제에 직접 답하는 행동을 선택하세요.
 문의가 한 건뿐이면 원인을 단정하지 말고 확인하기 쉬운 작은 변경을 고르세요. 문의가 없으면 열기와 접수 차이, 경로별 반응, 목표를 고려하세요.
 기록이 전혀 없는 지점에서는 첫 반응을 측정하는 실험을 고르세요. 같은 조건의 여러 지점이라면 서로 다른 채널을 시도할 수 있습니다.
+executionHistory는 같은 지점·같은 목표의 최근 실행 순서입니다. 첫 항목이 가장 최근입니다. completed가 거짓이면 집계 중이므로 성패를 판단하지 말고 다음에 검토할 후보를 고르세요.
+완료한 실행은 직전 7일과 실행 후 7일의 같은 지표를 비교합니다. pending30은 추천 당시 미답변 잔여량과 24시간 뒤 잔여량입니다.
+beforeTotal이나 afterTotal이 0이면 비교 근거가 부족합니다. 경로별 조회 이후 문의가 없으면 문의 방법을 보완하고, 기록이 전혀 없으면 다른 경로 실험을 고려하세요. 주제 문의 건수의 증감 자체를 좋고 나쁨으로 해석하지 마세요.
 test가 참이면 검사용 가상 상황 안에서만 판단하세요. 선택 이유나 새로운 문구는 반환하지 마세요.`;
 
 async function choose(batch,signal){
@@ -56,15 +60,16 @@ export async function POST(request){
     if(links.length!==slugs.length||!slugs.every(s=>links.some(l=>l.slug===s)))
       return problem('분석할 지점을 찾을 수 없습니다.',404);
     const now=Date.now();
-    const [counts,questions]=await Promise.all([
+    const [history,counts,questions]=await Promise.all([
+      readRuns(db,uid,slugs,qa,goal),
       readCounts(db,slugs,now,14),
       pages(()=>db.from(EVENTS).select('slug,topic,created_at,answered_at,qa').in('slug',slugs)
         .eq('kind','inquiry').eq('qa',qa).gte('created_at',new Date(now-30*86400000).toISOString())
         .lte('created_at',new Date(now).toISOString()).order('created_at').order('id'))
     ]);
-    const batch=makePlans({links,counts,questions,qa,goal,now});
-    if(!ai)return respond(await currentPicks(db,uid,batch));
-    const selection=await choose(batch,request.signal);
-    return respond(await recordPicks(db,uid,batch,selection));
+    const batch=makePlans({links,counts,questions,qa,goal,now,runs:history.runs});
+    const result=ai?await recordPicks(db,uid,batch,await choose(batch,request.signal))
+      :await currentPicks(db,uid,batch);
+    return respond(await withHistory(db,uid,batch,history.offers,result));
   }catch{return unavailable()}
 }
