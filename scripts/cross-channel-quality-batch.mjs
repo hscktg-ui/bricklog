@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 import { buildMissionProseFallbackPack } from "../lib/llm/missionProseFallback.js";
 import { applyV17PostWritePack } from "../lib/content/v17PostProcess.js";
 import { applyHumanityFinishPass } from "../lib/content/humanityFinishPass.js";
-import { finalizeContentQualityForDelivery } from "../lib/product/contentQualityDelivery.js";
+import { auditBlogText, summarizeBlogAudit, BLOG_AUDIT_VERSION } from "../lib/quality/blogBatchAudit.js";
 import {
   derivePlaceFromVerifiedBlog,
   deriveInstagramFromVerifiedBlog,
@@ -39,7 +39,6 @@ import {
   BATCH_CHANNEL_BELIEF_FLOOR,
   BATCH_CHANNEL_CHAR_MIN,
 } from "../lib/product/localBatchFinish.js";
-import { assessFirstDeliveryQuality } from "../lib/product/firstDeliveryQuality.js";
 import { resolveLocalBatchBlogMinChars } from "../lib/content/missionProseGate.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -134,7 +133,7 @@ function runBlog(scenario) {
   const belief = scoreHumanBelief(full, beliefInput, pack);
   const info = scoreInformationYield(full, { input: beliefInput }, "blog");
   const sqv = pack._meta?.sqv?.score ?? pack._meta?.contentQualityValue ?? 0;
-  const first = assessFirstDeliveryQuality(pack, input);
+  const audit = auditBlogText(pack, input);
   const tier = resolveBlogLengthTier(input.blogLengthTier);
   const batchMin = resolveLocalBatchBlogMinChars(input.blogLengthTier, tier);
   const batchPass = batchBlogPassProxy(
@@ -144,7 +143,7 @@ function runBlog(scenario) {
   const failReasons = [
     ...(pack._meta?.humanWritingDelivery?.reasons || []),
     ...(pack._meta?.publishReadiness?.failReasons || []),
-    ...(first.reasons || []),
+    ...audit.firstReasons,
   ];
 
   const ok =
@@ -161,7 +160,7 @@ function runBlog(scenario) {
     infoYield: info.score,
     sections: pack.sections?.length || 0,
     failReasons: [...new Set(failReasons)].slice(0, 6),
-    publishReady: pack._meta?.publishReady === true,
+    ...audit,
   };
 }
 
@@ -202,7 +201,7 @@ function runChannel(scenario) {
   let blogPack = buildMissionProseFallbackPack(input);
   blogPack = finishLocalBlogPackForBatch(blogPack, input);
   blogPack = stampBatchBlogAsChannelSource(blogPack, input);
-  if ((blogPack.sections?.length || 0) >= 3) {
+  if ((blogPack.sections?.length || 0) >= 3 && !blogPack.localGuidePreview && !blogPack._meta?.localGuidePreview) {
     const deriveInput = { ...input, batchLocalFinish: true, sourceChannel: "blog" };
     const derived =
       channel === "place"
@@ -294,9 +293,7 @@ export function buildSummary(results, startedAt) {
         ) / 10,
     };
     if (ch === "blog") {
-      // Errors and older rows without a boolean flag were not evaluated.
-      byChannel.blog.publishReadyCount = subset.filter((r) => r.publishReady === true).length;
-      byChannel.blog.publishEvaluatedCount = subset.filter((r) => typeof r.publishReady === "boolean").length;
+      Object.assign(byChannel.blog, summarizeBlogAudit(subset));
     }
   }
 
@@ -342,10 +339,17 @@ export async function runCrossChannelQualityBatch(options = {}) {
   mkdirSync(OUT_DIR, { recursive: true });
   const scenarios = buildScenarios();
   const resumeRows = options.resume ? loadJsonlResults() : [];
-  const doneIds = new Set(resumeRows.map((r) => r.id).filter(Boolean));
+  const expected = new Map(scenarios.map(s => [s.id, s.channel]));
+  const currentRows = new Map();
+  for (const row of resumeRows) {
+    if (!row.id || !expected.has(row.id) || expected.get(row.id) !== row.channel || row.error) continue;
+    if (row.channel === "blog" && row.auditVersion !== BLOG_AUDIT_VERSION) continue;
+    currentRows.set(row.id, row);
+  }
+  const doneIds = new Set(currentRows.keys());
   const startedAt =
-    resumeRows.find((r) => r.ts)?.ts || new Date().toISOString();
-  const results = [...resumeRows];
+    [...currentRows.values()].find(r => r.ts)?.ts || new Date().toISOString();
+  const results = [...currentRows.values()];
   const total = scenarios.length;
   const remaining = scenarios.filter((s) => !doneIds.has(s.id)).length;
   console.log(
