@@ -178,6 +178,11 @@ export default function AdminQualityOpsPanel({
               <p className="mt-1 text-[13px] text-[#4E5968]">
                 {crossChannel.blogPublishNote ?? "블로그 발행 가능 여부 미측정"}
               </p>
+              {crossChannel.blogAuditNotes?.map(note => (
+                <p key={note} className="mt-1 break-keep text-[12px] leading-5 text-[#4E5968]">
+                  {note}
+                </p>
+              ))}
               <p className="text-[11px] text-[#8B95A1]">
                 시작 {formatKst(crossChannel.startedAt)}
               </p>
