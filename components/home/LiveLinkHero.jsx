@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { parseDemoLink, makeLinkScenario } from "@/lib/landing/linkScenario.mjs";
+import { inspectPublicLink } from "@/lib/landing/publicLinkCheck.mjs";
 import styles from "./LiveLinkHero.module.css";
 
 const examples = [
@@ -115,35 +115,45 @@ function LinkDemo({ sample }) {
 
 const entryCopy = {
   en: {
-    heading: <>Beyond <em>the link.</em></>, description: "Create a live link. See how visitors respond.",
+    heading: <>Beyond <em>the link.</em></>, description: "Check a public link. Make it easier to share.",
     label: "Your public website address", placeholder: "Enter a website address",
-    submit: "Try the simulation", note: "Simulated preview. No real website data is read.",
-    error: "Enter a public website address beginning with https:// or http://. Do not include credentials or internal addresses.",
-    back: "Another link", result: "Simulation result", noAnalysis: "Not a live site analysis",
-    views: "Sample views · baseline → 7-day goal", clicks: "Sample inquiry clicks · baseline → 7-day goal",
-    disclaimer: "Illustration based on the address only. Query strings and fragments are excluded; no inquiry is sent or AI called. Views and clicks are not visits, inquiries or purchases. Values and goals are examples, not predictions or guarantees.",
-    create: "Create my link", accountNote: "Sign-up and workspace are currently in Korean.",
+    submit: "Check this link", note: "Address-format check only. No website data is read.",
+    error: "Enter a public website address, for example shop.example.com or https://shop.example.com. Remove credentials and internal addresses.",
+    back: "Another link", result: "LINK CHECK · Address format", observed: "What we can verify from your input",
+    extra: "Query or fragment included", noExtra: "No query or fragment in the input",
+    scheme: { http: "HTTP specified", https: "HTTPS specified", unspecified: "Protocol not specified (HTTPS assumed for format check)" },
+    recommendation: "One next step",
     actions: {
-      "링크 첫 화면에 가격과 문의 방법을 함께 배치하기": "Put pricing and contact details on the first screen.",
-      "문의 버튼을 첫 화면에서 바로 찾을 수 있게 정리하기": "Make the inquiry button instantly visible."
+      "check-https": ["Check whether your link supports HTTPS before sharing.", "The address uses HTTP. If the site supports HTTPS, confirm that version opens before sharing it with customers."],
+      "check-parameters": ["Check which link details are necessary before sharing.", "The address contains extra parameters or a fragment. Keep details that are required to reach the right page; remove unnecessary or private information only after verifying the link still works."],
+      "check-destination": ["Confirm the address opens, then use one reusable customer link.", "The address has a public-domain format without extra parameters. Test that it opens the intended page before sharing your own reusable BRICLOG link and QR."],
     },
+    disclaimer: "Only the address format was checked. The website, its availability and customer activity were not inspected. Query strings and fragments are not retained in the entry. No AI call or inquiry was sent.",
+    create: "Start free · Create my link", accountNote: "Create a customer link and QR after sign-up. Sign-up and workspace are currently in Korean.",
   },
   ko: {
-    heading: <>Beyond <em>the link.</em></>, description: "공개 링크를 만들고, 고객의 반응을 확인하세요.",
-    label: "내 매장의 공개 링크", placeholder: "사이트 주소를 입력하세요",
-    submit: "가상 체험하기", note: "가상 체험 · 실제 사이트 데이터는 읽지 않아요.",
-    error: "https:// 또는 http://로 시작하는 공개 웹사이트 주소를 입력해 주세요. 로그인 정보나 내부 주소는 사용할 수 없습니다.",
-    back: "다른 링크", result: "가상 체험 결과", noAnalysis: "실제 사이트 분석 아님",
-    views: "가상 조회 · 기준 → 7일 목표", clicks: "가상 문의 클릭 · 기준 → 7일 목표",
-    disclaimer: "주소 문자열을 바탕으로 만든 가상 예시입니다. 주소의 쿼리와 해시는 제외했어요. 실제 문의 전송·AI 호출 없음. 조회와 클릭은 문의 접수·방문·구매가 아니며 기준값과 목표치는 예측이나 보장이 아닙니다.",
-    create: "내 링크 만들기", actions: {},
+    heading: <>Beyond <em>the link.</em></>, description: "내 링크를 점검하고, 고객에게 공유할 준비를 해보세요.",
+    label: "공개 웹사이트 주소", placeholder: "네이버 플레이스·홈페이지 주소",
+    submit: "링크 점검하기", note: "주소 형식만 확인합니다. 실제 사이트 데이터는 읽지 않아요.",
+    error: "공개 웹사이트 주소를 입력해 주세요. 예: shop.example.com 또는 https://shop.example.com. 로그인 정보와 내부 주소는 사용할 수 없습니다.",
+    back: "다른 링크", result: "LINK CHECK · 주소 형식 점검", observed: "입력 주소에서 확인한 사실",
+    extra: "쿼리 또는 화면 위치 정보 포함", noExtra: "쿼리·화면 위치 정보 없음",
+    scheme: { http: "HTTP 주소 형식", https: "HTTPS 주소 형식", unspecified: "프로토콜 미입력 (형식 점검은 HTTPS 기준)" },
+    recommendation: "지금 할 일 하나",
+    actions: {
+      "check-https": ["공유하기 전에 HTTPS 주소를 확인하세요.", "HTTP로 입력한 주소입니다. 사이트가 HTTPS를 지원한다면, 그 주소가 실제로 열리는지 확인한 뒤 고객에게 공유하세요."],
+      "check-parameters": ["공유에 필요한 주소 정보만 확인하세요.", "추가 정보가 포함되어 있습니다. 페이지 이동에 꼭 필요한 정보는 유지하고, 불필요하거나 비공개 정보는 제거해도 페이지가 열리는지 먼저 확인하세요."],
+      "check-destination": ["주소가 열리는지 확인하고 링크 하나로 안내하세요.", "추가 정보 없는 공개 도메인 형식입니다. 원하는 페이지가 열리는지 확인한 뒤 고객이 다시 쓸 수 있는 브릭로그 링크와 QR을 만드세요."],
+    },
+    disclaimer: "주소 형식만 확인했습니다. 사이트 열림·본문·고객 반응은 확인하지 않았으며, 입력에 포함된 쿼리와 해시는 보관하지 않습니다. 실제 문의 전송·AI 호출 없음.",
+    create: "무료로 내 링크 만들기", accountNote: "가입 후 고객 안내 링크와 QR을 만들 수 있어요.",
   },
 };
 
 function QuickExperience({ onStart, locale }) {
   const t = entryCopy[locale] || entryCopy.en;
   const [url, setUrl] = useState("");
-  const [scenario, setScenario] = useState(null);
+  const [check, setCheck] = useState(null);
   const [showResult, setShowResult] = useState(false);
   const [error, setError] = useState(false);
   const inputRef = useRef(null);
@@ -151,7 +161,7 @@ function QuickExperience({ onStart, locale }) {
   const moved = useRef(false);
   useEffect(() => {
     function syncHash() {
-      const next = window.location.hash === "#quick-result" && !!scenario;
+      const next = window.location.hash === "#quick-result" && !!check;
       setShowResult(next);
       if (moved.current) requestAnimationFrame(() => {
         const target = next ? resultRef.current : inputRef.current;
@@ -164,17 +174,17 @@ function QuickExperience({ onStart, locale }) {
     syncHash();
     window.addEventListener("hashchange", syncHash);
     return () => window.removeEventListener("hashchange", syncHash);
-  }, [scenario]);
+  }, [check]);
   function submit(event) {
     event.preventDefault();
-    const parsed = parseDemoLink(url);
+    const parsed = inspectPublicLink(url);
     if (!parsed) {
       setError(true);
       inputRef.current?.focus();
       return;
     }
     setUrl(parsed.safeUrl);
-    setScenario(makeLinkScenario(parsed.safeUrl));
+    setCheck({ host: parsed.host, scheme: parsed.scheme, hasExtra: parsed.hasExtra, action: parsed.action });
     setError(false);
     moved.current = true;
     window.location.hash = "quick-result";
@@ -185,19 +195,21 @@ function QuickExperience({ onStart, locale }) {
   }
   return (
     <section className={styles.quietScreen} id="quick-demo" lang={locale} aria-label={t.submit}>
-      {showResult && scenario ? (
+      {showResult && check ? (
         <div className={styles.quietResult} id="quick-result">
           <button type="button" className={styles.quietBack} onClick={returnToEntry}>← {t.back}</button>
           <p className={styles.quietKicker}>{t.result}</p>
-          <h1 id="live-hero-title" ref={resultRef} tabIndex={-1}>{t.actions[scenario.action] || scenario.action}</h1>
-          <p className={styles.quietHost}>{scenario.host} · {t.noAnalysis}</p>
-          <div className={styles.quietMetrics} aria-label={t.result}>
-            <div><small>{t.views}</small><strong>{scenario.views}<span> → {scenario.targetViews}</span></strong></div>
-            <div><small>{t.clicks}</small><strong>{scenario.clicks}<span> → {scenario.targetClicks}</span></strong></div>
+          <p className={styles.quietSignalLabel}>{t.recommendation}</p>
+          <h1 id="live-hero-title" ref={resultRef} tabIndex={-1}>{t.actions[check.action][0]}</h1>
+          <p className={styles.quietHost}>{check.host}</p>
+          <div className={styles.checkEvidence} aria-label={t.observed}>
+            <small>{t.observed}</small>
+            <p>{t.scheme[check.scheme]} · {check.hasExtra ? t.extra : t.noExtra}</p>
+            <p>{t.actions[check.action][1]}</p>
           </div>
           <p className={styles.quietDisclaimer}>{t.disclaimer}</p>
           <button type="button" onClick={onStart} className={styles.quietNext} data-briclog-cta="start">{t.create} <span aria-hidden="true">→</span></button>
-          {locale === "en" && <small className={styles.quietAccountNote}>{t.accountNote}</small>}
+          <small className={styles.quietAccountNote}>{t.accountNote}</small>
         </div>
       ) : (
         <div className={styles.quietCenter}>
@@ -221,7 +233,7 @@ function QuickExperience({ onStart, locale }) {
   );
 }
 
-export default function LiveLinkHero({ onStart, locale = "en" }) {
+export default function LiveLinkHero({ onStart, locale = "ko" }) {
   const [selected, setSelected] = useState(0);
   const sample = examples[selected];
   return (

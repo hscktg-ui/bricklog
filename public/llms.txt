@@ -4,12 +4,12 @@
 Canonical site: https://briclog.ai/
 Language: Korean service, with English and Korean entry-experience text on the same URL.
 
-BRICLOG lets link owners update customer notices without replacing the shared link or QR code. Owners can review link views, map/website clicks, and inquiry submissions, compare weekly activity by location, and receive AI operating-action suggestions. A click is not a verified visit, purchase, or inquiry submission. Actual-link statistics and a browser-only simulated example are separate; the entry preview does not retrieve or analyze an external website, send inquiries, or call AI. A simulated goal is not a result or guarantee.
+BRICLOG lets link owners update customer notices without replacing the shared link or QR code. Owners can review link views, map/website clicks, and inquiry submissions, compare weekly activity by location, and receive AI operating-action suggestions. A click is not a verified visit, purchase, or inquiry submission. The Link Check entry is a browser-only address-format check with one recommended next step. It does not verify external website availability or content, send an inquiry, call AI, or generate traffic metrics. Actual-link statistics and the separate browser-only simulated example are clearly distinguished. A simulated goal is not a result or guarantee.
 
 Other available Korean tools include notice checks, draft content previews, and a separate public weekly AI-tools ranking based on observed public-source signals (not usage, market share, or model performance).
 
 ## Official public resources
-- [BRICLOG home and customer-link experience](https://briclog.ai/)
+- [BRICLOG home and customer-link experience](https://briclog.ai/#quick-demo)
 - [Help: customer links and operations](https://briclog.ai/help)
 - [Guides](https://briclog.ai/guides)
 - [Weekly AI ranking methodology](https://briclog.ai/guides/ai-trend-ranking)
