@@ -42,13 +42,19 @@ assert.match(paidCopy.planHint || "", /월 5회/);
 process.env.BRICLOG_FREE_LAUNCH = "true";
 const freeCopy = getSignupTrustCopy({ phoneRequired: true });
 assert.match(freeCopy.planHint || "", /무료/);
+assert.match(freeCopy.onboardingHint || "", /고객 안내 링크와 QR/);
+
+const directCopy = getSignupTrustCopy({ phoneRequired: false });
+assert.match(directCopy.body, /가입하면 작업실에서 고객 안내 링크와 QR을 만들고/);
+assert.match(directCopy.workshopHint || "", /자동으로 게시되지 않습니다/);
 
 const draftCopy = getSignupTrustCopy({
   phoneRequired: false,
   publicTestDraft: { brandName: "테스트카페" },
 });
 assert.match(draftCopy.body, /테스트카페/);
-assert.match(draftCopy.onboardingHint || "", /복원/);
+assert.match(draftCopy.body, /브랜드명·지역·주제를 다시 사용할 수 있습니다/);
+assert.match(draftCopy.body, /초안은 작업실에서 새로 만드세요/);
 
 if (prevPhone === undefined) delete process.env.NEXT_PUBLIC_BRICLOG_SIGNUP_PHONE_OPTIONAL;
 else process.env.NEXT_PUBLIC_BRICLOG_SIGNUP_PHONE_OPTIONAL = prevPhone;
