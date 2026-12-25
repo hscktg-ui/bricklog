@@ -23,6 +23,8 @@ assert.ok(hero.includes("가상 예시") && hero.includes("실제 고객 통계�
 assert.ok(hero.includes("다음 행동 미리보기") && hero.includes("가상 기본 제안") && hero.includes("suggestion.review"));
 assert.ok(hero.includes("가상 미답변") && hero.includes("7일 뒤 같은 경로의 클릭과 문의 비교"));
 assert.ok(hero.includes('href="/live/grabgo?qa=1"') && hero.includes("onClick={onStart}"));
+assert.ok(hero.includes("사례의 조회·클릭·문의는 실제 고객 통계와 분리된 테스트 통계로만 집계됩니다."), "QA case collection is disclosed truthfully");
+assert.ok(!hero.includes("통계 수집 없이"), "QA case collects test-only events");
 assert.ok(!hero.includes("fetch(") && !hero.includes("/api/live"));
 assert.ok(hero.includes('id="quick-demo"') && hero.includes('id="briclog-own-link"'));
 assert.ok(hero.includes('aria-label={t.submit}') && hero.includes('data-briclog-cta="start"'));

@@ -249,7 +249,7 @@ export default function LiveLinkHero({ onStart, locale = "ko" }) {
           <a href="#ai-tool-directory">AI 도구 디렉터리</a>
           <a href="/guides">가이드</a>
         </div>
-        <small>베타 기간 무료 · 실제 사례는 통계 수집 없이 열립니다.</small>
+        <small>베타 기간 무료 · 사례의 조회·클릭·문의는 실제 고객 통계와 분리된 테스트 통계로만 집계됩니다.</small>
       </div>
       <div className={styles.flowHeading} id="live-workflow"><p className={styles.micro}>하나의 링크, 세 가지 변화</p><h2>공유가 끝이 아니라 시작.</h2></div><div className={styles.flow}>
         {[
