@@ -162,7 +162,7 @@ export default function AdminQualityOpsPanel({
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-[#E8EBED] p-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[14px] font-bold">채널별 원고 검사</h3>
+            <h3 className="text-[14px] font-bold">채널별 로컬 시나리오 검사</h3>
             {crossChannel ? (
               <span className="flex items-center gap-1.5 text-[11px] text-[#8B95A1]">
                 <StatusDot status={crossChannel.status} />
@@ -173,7 +173,10 @@ export default function AdminQualityOpsPanel({
           {crossChannel ? (
             <>
               <p className="mt-2 text-[13px] font-semibold text-[#191F28]">
-                전체 {crossChannel.pass}/{crossChannel.total} ({crossChannel.passRate}%)
+                시나리오 통과 {crossChannel.pass}/{crossChannel.total} ({crossChannel.passRate}%)
+              </p>
+              <p className="mt-1 text-[13px] text-[#4E5968]">
+                {crossChannel.blogPublishNote ?? "블로그 발행 가능 여부 미측정"}
               </p>
               <p className="text-[11px] text-[#8B95A1]">
                 시작 {formatKst(crossChannel.startedAt)}

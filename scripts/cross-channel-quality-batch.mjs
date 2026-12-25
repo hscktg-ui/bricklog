@@ -260,7 +260,7 @@ function loadJsonlResults() {
   return rows;
 }
 
-function buildSummary(results, startedAt) {
+export function buildSummary(results, startedAt) {
   const pass = results.filter((r) => r.ok).length;
   const failReasons = {};
   for (const r of results.filter((x) => !x.ok)) {
@@ -293,6 +293,11 @@ function buildSummary(results, startedAt) {
           (subset.filter((r) => r.ok).length / Math.max(1, subset.length)) * 1000
         ) / 10,
     };
+    if (ch === "blog") {
+      // Errors and older rows without a boolean flag were not evaluated.
+      byChannel.blog.publishReadyCount = subset.filter((r) => r.publishReady === true).length;
+      byChannel.blog.publishEvaluatedCount = subset.filter((r) => typeof r.publishReady === "boolean").length;
+    }
   }
 
   const finishedAt = new Date().toISOString();

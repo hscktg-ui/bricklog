@@ -87,7 +87,7 @@ export default function AdminCommandCenter({
           ) : null}
           {channelLine ? (
             <p className="mt-1 text-[12px] text-[var(--admin-muted,#5F6B66)]">
-              배치 · {channelLine}
+              로컬 시나리오 통과율 · {channelLine}
             </p>
           ) : null}
         </div>
