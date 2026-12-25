@@ -166,8 +166,11 @@ function Recommendations({slugList,goal,setGoal,qa,admin,jump,disabled}){
   </>;
 }
 
-export default function ActionBoard({links,qa=false,admin=false,jump,disabled=false}){
-  const [test,setTest]=useState(false),[goal,setGoal]=useState('inquiry'),[page,setPage]=useState(0);
+export default function ActionBoard({links,qa=false,admin=false,jump,disabled=false,filters,onFilters}){
+  const [local,setLocal]=useState({test:false,goal:'inquiry',page:0});
+  const current=filters??local;
+  const {test,goal,page}=current;
+  const change=patch=>(onFilters??setLocal)({...current,...patch});
   if(!links.length)return null;
   const isTest=admin?test:qa;
   const pages=Math.ceil(links.length/PAGE_SIZE),index=Math.min(page,pages-1);
@@ -180,16 +183,16 @@ export default function ActionBoard({links,qa=false,admin=false,jump,disabled=fa
       <h3>지점별 영업 행동</h3>
       {admin&&<div role="group" aria-label="영업 행동 분석 데이터" className={css.switcher}>
         {[false,true].map(flag=><button key={String(flag)} type="button" aria-pressed={isTest===flag}
-          onClick={()=>setTest(flag)}>{flag?'테스트 기록':'고객 기록'}</button>)}
+          onClick={()=>change({test:flag})}>{flag?'테스트 기록':'고객 기록'}</button>)}
       </div>}
     </div>
     {isTest?<p className={css.alert}>테스트 기록만 분석합니다. 실제 영업 실적에서 제외됩니다.</p>:
       <small>내 작업실의 최근 7일 반응을 바탕으로 지점마다 할 일 하나를 제안합니다.</small>}
     {pages>1&&<div className={css.controls}>
-        <button type="button" disabled={!index} onClick={()=>setPage(index-1)}>이전</button>
+        <button type="button" disabled={!index} onClick={()=>change({page:index-1})}>이전</button>
         <span>{index+1} / {pages} · 이 화면 {visible.length}곳</span>
-        <button type="button" disabled={index+1>=pages} onClick={()=>setPage(index+1)}>다음</button>
+        <button type="button" disabled={index+1>=pages} onClick={()=>change({page:index+1})}>다음</button>
     </div>}
-    <Recommendations key={revision} slugList={slugList} goal={goal} setGoal={setGoal} qa={isTest} admin={admin} jump={jump} disabled={disabled}/>
+    <Recommendations key={revision} slugList={slugList} goal={goal} setGoal={value=>change({goal:value})} qa={isTest} admin={admin} jump={jump} disabled={disabled}/>
   </section>;
 }

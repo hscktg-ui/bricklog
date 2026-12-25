@@ -67,6 +67,9 @@ export default function AdminPageClient() {
   const [productOverview, setProductOverview] = useState(null);
   const [qualityOps, setQualityOps] = useState(null);
   const [qualityOpsLoading, setQualityOpsLoading] = useState(false);
+  // The access gate can temporarily unmount the dashboard on a session refresh.
+  // Retain only filter choices for this admin, never report data or a confirmation.
+  const [actionFilters, setActionFilters] = useState(null);
   const [adminSection, setAdminSection] = useState("now");
   const [showDetailMetrics, setShowDetailMetrics] = useState(false);
   const [sitePulse,setSitePulse] = useState(null);
@@ -559,7 +562,9 @@ export default function AdminPageClient() {
 
         {adminSection === "now" && (
           <>
-            <AdminLiveLinks key={user.id} />
+            <AdminLiveLinks key={user.id}
+              filters={actionFilters?.owner === user.id ? actionFilters.value : null}
+              onFilters={(value) => setActionFilters({owner:user.id,value})} />
             <details className="mb-6">
             <summary className="mb-3 cursor-pointer text-sm font-semibold">콘텐츠 운영 조언과 검토 대기 항목</summary>
             <AdminAdvisoryPanel
