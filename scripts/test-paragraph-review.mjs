@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {indexParagraphs, paragraphIssues} from "../lib/operations/paragraphReview.mjs";
+const line = "가로 폭이 150cm인 가구라면 문이 열리는 거리와 사람이 지나는 공간을 각각 종이에 표시해 보세요.";
+const first={id:"1",name:"달빛",branch:"별관",docs:[{id:"f",text:"달빛 별관 "+line,title:"가구 배치"}]};
+const other={id:"2",name:"바람꽃 가람점",branch:"가람점",docs:[]};
+const index=indexParagraphs([first,other]);
+assert.equal(paragraphIssues(first.docs[0],first,index).length,0);
+const eq="바람꽃 가람점 "+line.replace("150","１５０").replaceAll(" ","  ").replace(".","!");
+assert.equal(paragraphIssues({text:eq,id:"f"},other,index).length,1);
+assert.equal(paragraphIssues({text:line.replace("150","145")},other,index).length,0);
+assert.equal(paragraphIssues({text:line,kind:"live"},other,index).length,0);
+assert.equal(paragraphIssues({text:"도입\r\n"+line+"\n\n"+line},other,new Map()).length,1);
+assert.equal(paragraphIssues({text:"방문 전 문의해 주세요.\n방문 전 문의해 주세요."},other,index).length,0);
+assert.equal(paragraphIssues({text:eq},other,indexParagraphs([other])).length,0);
+assert.equal(first.docs[0].text,"달빛 별관 "+line);
+console.log("PASS · local repeat, branch substitution, document identity, amounts, short notices and live content");

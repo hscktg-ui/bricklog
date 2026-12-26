@@ -201,11 +201,11 @@ export default function TrendLandingPage({
     router.push(`/?${params.toString()}#trend-search`);
   };
 
-  const openSignup = () => {
+  const openSignup = (source) => {
     if (query.trim()) {
       stashLandingCreateIntent({ create: "blog", topic: query.trim() });
     }
-    onStart?.();
+    onStart?.(source);
   };
   const openLogin = () => {
     if (query.trim()) {
@@ -241,8 +241,8 @@ export default function TrendLandingPage({
       </header>
 
       <main id="landing-main">
-        <LiveLinkHero onStart={openSignup} locale={entryLocale} />
-        <ReviewHero onStart={openSignup} />
+        <LiveLinkHero onStart={() => openSignup("live_link")} locale={entryLocale} />
+        <ReviewHero onStart={() => openSignup("review_hero")} />
         <PublicBrandTestSection onSignup={(mode) => onAuthOpen?.(mode || "signup", "public_test")} />
 
         <div id="landing-pricing" className="text-center py-7 text-sm">베타 기간에는 작업실을 무료로 이용할 수 있습니다.</div>

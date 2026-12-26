@@ -58,6 +58,7 @@ import {
   recordLoginFailure,
   recordLoginIntent,
   recordSignupFunnelStep,
+  recordSignupIntent,
 } from "@/lib/analytics/signupIntent";
 import { classifyAuthError } from "@/lib/auth/authErrorCode";
 import { applyServerAuthSession } from "@/lib/auth/postSignupSession";
@@ -563,7 +564,11 @@ export default function AuthForm({
             className={
               mode === MODES.signup ? AUTH_MODE_SEGMENT_ACTIVE : AUTH_MODE_SEGMENT_IDLE
             }
-            onClick={() => setMode(MODES.signup)}
+            onClick={() => {
+              if (mode === MODES.signup) return;
+              recordSignupIntent("login_to_signup");
+              setMode(MODES.signup);
+            }}
           >
             회원가입
           </button>
