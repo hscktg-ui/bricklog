@@ -95,19 +95,19 @@ export async function GET(request) {
       .lt("created_at", tomorrowIsoKst),
     db
       .from("user_subscriptions")
-      .select("id", { count: "exact", head: true })
+      .select("user_id", { count: "exact", head: true })
       .eq("plan", "free"),
     db
       .from("user_subscriptions")
-      .select("id", { count: "exact", head: true })
+      .select("user_id", { count: "exact", head: true })
       .eq("plan", "brand"),
     db
       .from("user_subscriptions")
-      .select("id", { count: "exact", head: true })
+      .select("user_id", { count: "exact", head: true })
       .in("plan", ["studio", "pro"]),
     db
       .from("user_subscriptions")
-      .select("id", { count: "exact", head: true })
+      .select("user_id", { count: "exact", head: true })
       .eq("plan", "pro"),
     db
       .from("content_items")
@@ -143,14 +143,14 @@ export async function GET(request) {
   };
   const memoryTablesReady = !contentItemsRes.error && !channelScanFailed;
 
-  const dailyCount = (result) => result.error ? null : result.count ?? null;
+  const exactCount = (result) => result.error ? null : result.count ?? null;
   const memoryStats = {
     memoryTablesReady,
     contentItemsCount: contentItemsRes.error ? null : contentItemsRes.count ?? 0,
     brandAssetsCount: brandAssetsRes.error ? null : brandAssetsRes.count ?? 0,
     performanceCount: performanceRes.error ? null : performanceRes.count ?? 0,
     channelUsage,
-    aiFailuresToday: dailyCount(aiErrorsTodayRes),
+    aiFailuresToday: exactCount(aiErrorsTodayRes),
   };
 
   let feedbackStats = null;
@@ -179,12 +179,10 @@ export async function GET(request) {
 
   const billing = {
     plans: PLANS,
-    subscriptionsFree: subsFreeRes.error ? null : subsFreeRes.count ?? 0,
-    subscriptionsBrand: subsBrandRes.error ? null : subsBrandRes.count ?? 0,
-    subscriptionsStudio: subsStudioRes.error
-      ? null
-      : subsStudioRes.count ?? 0,
-    subscriptionsProLegacy: subsProRes.error ? null : subsProRes.count ?? 0,
+    subscriptionsFree: exactCount(subsFreeRes),
+    subscriptionsBrand: exactCount(subsBrandRes),
+    subscriptionsStudio: exactCount(subsStudioRes),
+    subscriptionsProLegacy: exactCount(subsProRes),
     contentLimitFree: PLANS.free.contentPerMonth,
     contentLimitBrand: PLANS.brand.contentPerMonth,
     contentLimitStudio: PLANS.studio.contentPerMonth,
@@ -201,7 +199,10 @@ export async function GET(request) {
     });
 
   const warnings = [];
-  if ([gensTodayRes, usageTodayRes, imageTodayRes].some((r) => dailyCount(r) === null)) {
+  if ([subsFreeRes, subsBrandRes, subsStudioRes, subsProRes].some((r) => exactCount(r) === null)) {
+    warnings.push("요금제별 구독 수 중 일부를 집계하지 못했습니다.");
+  }
+  if ([gensTodayRes, usageTodayRes, imageTodayRes].some((r) => exactCount(r) === null)) {
     warnings.push("오늘 생성 건수 중 일부를 집계하지 못했습니다.");
   }
   if (memoryStats.aiFailuresToday === null) {
@@ -220,10 +221,10 @@ export async function GET(request) {
     stats: {
       userCount,
       brandCount: brandsRes.count ?? 0,
-      generationsToday: dailyCount(gensTodayRes),
-      aiGenerationsToday: dailyCount(usageTodayRes),
-      openaiCallsToday: dailyCount(usageTodayRes),
-      imageGenerationsToday: dailyCount(imageTodayRes),
+      generationsToday: exactCount(gensTodayRes),
+      aiGenerationsToday: exactCount(usageTodayRes),
+      openaiCallsToday: exactCount(usageTodayRes),
+      imageGenerationsToday: exactCount(imageTodayRes),
       dailyLimitPerUser: getDailyLimit(),
       memory: memoryStats,
       feedback: feedbackStats,

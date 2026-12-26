@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import TrendLandingPage from "@/components/home/TrendLandingPage";
 import { LandingPreviewProvider } from "@/components/landing/LandingPreviewContext";
-import { recordLoginIntent } from "@/lib/analytics/signupIntent";
+import {
+  recordLoginIntent,
+  recordSignupIntent,
+  setSignupAttributionSource,
+} from "@/lib/analytics/signupIntent";
 import BriclogAssistant from "@/components/assistant/BriclogAssistant";
 import TermsConsentModal from "@/components/auth/TermsConsentModal";
 import ProfileCompletionModal from "@/components/auth/ProfileCompletionModal";
@@ -179,6 +183,8 @@ export default function HomeClient({
     }
     const authParam = params.get("auth");
     if (authParam === "login" || authParam === "signup") {
+      // A direct signup link opens the form without a landing-page click.
+      if (authParam === "signup") setSignupAttributionSource("signup_link");
       setAuthMode(authParam === "signup" ? "signup" : "login");
       const url = new URL(window.location.href);
       url.searchParams.delete("auth");
@@ -268,7 +274,8 @@ export default function HomeClient({
     setAuthMode(mode === "signup" ? "signup" : "login");
   }, []);
 
-  const openStart = useCallback(() => {
+  const openStart = useCallback((source) => {
+    recordSignupIntent(source);
     setStudio(false);
     setAuthMode("signup");
   }, []);
