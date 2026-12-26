@@ -80,3 +80,26 @@ assert.equal(resolvePublishGrade({readiness,sqvGrade:"A",publishScore:99}).id,"C
 assert.equal(resolveDeliveryTrustBadge(stale).tier,"reference");
 assert.equal(resolvePublishReadiness({...preview,_meta:{evidenceBlocked:true}}).canCopy,false);
 console.log("PASS: stale grades cannot promote or unhide a local preview");
+
+import { forceLocalBlogPreviewDelivery } from "@/lib/generation/ensureBlogDelivery";
+import { formatBlogFullCopy } from "@/utils/copyFormatter";
+const form = { ...input, includeSubheadings:false, knowledgeExpansionReady:true,
+  researchFacts:[userFact], v2ResearchReady:true, mainKeyword:input.topic };
+const source = localGuidePreview(form, {allowPlanning:true}).blogContent;
+const delivered = forceLocalBlogPreviewDelivery(form);
+assert.ok(delivered?.ok && delivered.softPass && !delivered.withheld);
+assert.equal(getBlogFullText(delivered.blogContent),getBlogFullText(source));
+assert.equal(delivered.blogContent.fullCopyText,formatBlogFullCopy(source,{includeSubheadings:false}));
+for (const meta of [delivered.meta,delivered.blogContent._meta]) {
+  assert.equal(meta.charCount,countBlogBodyCharsWithSpaces(delivered.blogContent));
+  assert.equal(meta.blogCharCount,meta.charCount);
+  assert.equal(meta.passOutput,false);
+  assert.equal(meta.publishReady,false);
+  assert.equal(meta.deliveryPreview,true);
+}
+for (const stop of [{withheld:true},{quotaExceeded:true},{meta:{outputWithheld:true}}]) {
+  assert.equal(forceLocalBlogPreviewDelivery(form,stop),null);
+}
+const blocked = forceLocalBlogPreviewDelivery({...form, placeOffer:"월요일 정상 영업합니다."});
+assert.ok(!blocked?.blogContent);
+console.log("PASS: UI rescue preserves preview copy, headings, length, evidence and delivery restrictions");
