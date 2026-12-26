@@ -56,6 +56,8 @@ export default function AdminPageClient() {
   const [loading, setLoading] = useState(true);
   const [adminApiOk, setAdminApiOk] = useState(false);
   const [accessChecking, setAccessChecking] = useState(false);
+  const verifiedAdminId = useRef(null);
+  const authCheck = useRef(0);
   const [stats, setStats] = useState(null);
   const [errors, setErrors] = useState([]);
   const [warnings, setWarnings] = useState([]);
@@ -68,7 +70,7 @@ export default function AdminPageClient() {
   const [productOverview, setProductOverview] = useState(null);
   const [qualityOps, setQualityOps] = useState(null);
   const [qualityOpsLoading, setQualityOpsLoading] = useState(false);
-  // The access gate can temporarily unmount the dashboard on a session refresh.
+  // Keep filter choices scoped to the verified administrator.
   // Retain only filter choices for this admin, never report data or a confirmation.
   const [actionFilters, setActionFilters] = useState(null);
   const [adminSection, setAdminSection] = useState("now");
@@ -83,107 +85,119 @@ export default function AdminPageClient() {
 
   const verifyAdminByApi = useCallback(async () => {
     try {
-      await fetchWithAuth("/api/admin/stats", { timeoutMs: 10_000 });
-      return true;
+      const response = await fetchWithAuth("/api/admin/stats", { timeoutMs: 10_000 });
+      return Boolean(response && response.ok !== false);
     } catch {
       return false;
     }
   }, []);
 
-  const syncUser = useCallback(async () => {
-    try {
-      if (!isSupabaseConfigured) {
-        setUser(null);
-        setProfile(null);
-        return;
-      }
-
-      let sessionData = null;
-      try {
-        sessionData = await Promise.race([
-          supabase.auth.getSession().then((r) => r.data),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("auth_timeout")), 4_000)
-          ),
-        ]);
-      } catch {
-        setUser(null);
-        setProfile(null);
-        return;
-      }
-
-      const u = sessionData?.session?.user ?? null;
-      setUser(u);
-      if (!u) {
-        setProfile(null);
-        return;
-      }
-
-      try {
-        const res = await Promise.race([
-          fetchWithAuth("/api/auth/profile"),
-          new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("profile_timeout")), 8_000)
-          ),
-        ]);
-        setProfile(res.profile ?? null);
-      } catch {
-        setProfile(null);
-      }
-    } finally {
-      setLoading(false);
+  const syncUser = useCallback(async (event, session) => {
+    // Supabase may send SIGNED_IN again merely because a tab became visible.
+    // Keep the batch mounted only for the already verified account. Still
+    // recheck permissions each time. A newer event invalidates every old read.
+    const check = ++authCheck.current;
+    const current = () => check === authCheck.current;
+    const expectedId = session?.user?.id;
+    const refresh = Boolean(expectedId && expectedId === verifiedAdminId.current);
+    function revoke() {
+      verifiedAdminId.current = null;
+      setUser(null);
+      setProfile(null);
+      setAdminApiOk(false);
+      setAccessChecking(false);
     }
-  }, []);
+    if (!isSupabaseConfigured || event === "SIGNED_OUT") {
+      revoke();
+      setLoading(false);
+      return;
+    }
+    if (!refresh) {
+      revoke();
+      setLoading(true);
+    }
+    const readAccount = async () => {
+      let timer;
+      try {
+        const result = await Promise.race([
+          supabase.auth.getSession(),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("auth_timeout")), 4_000);
+          }),
+        ]);
+        return result?.error ? null : result?.data?.session?.user ?? null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    try {
+      // Do not make an awaited auth call inside the auth listener itself.
+      await Promise.resolve();
+      if (!current()) return;
+      const account = await readAccount();
+      if (!current()) return;
+      if (!account?.id || (expectedId && expectedId !== account.id)) {
+        revoke();
+        return;
+      }
+      if (!refresh) {
+        setUser(account);
+        setAccessChecking(true);
+        setLoading(false);
+      }
+      let nextProfile = null;
+      try {
+        const res = await fetchWithAuth("/api/auth/profile", { timeoutMs: 8_000 });
+        if (res?.ok !== false) nextProfile = res?.profile ?? null;
+      } catch {
+        // The admin endpoint remains the fallback when a profile is missing.
+      }
+      if (!current()) return;
+      if (nextProfile?.id && nextProfile.id !== account.id) {
+        revoke();
+        return;
+      }
+      const allowed = (nextProfile?.id === account.id && isProfileAdmin(nextProfile)) ||
+        await verifyAdminByApi();
+      if (!current()) return;
+      const confirmed = await readAccount();
+      if (!current()) return;
+      if (confirmed?.id !== account.id) {
+        revoke();
+        return;
+      }
+      verifiedAdminId.current = allowed ? account.id : null;
+      setUser(previous => previous?.id === account.id && previous.email === confirmed.email
+        ? previous : confirmed);
+      setProfile(allowed ? nextProfile : null);
+      setAdminApiOk(allowed);
+    } catch {
+      if (current()) revoke();
+    } finally {
+      if (current()) {
+        setLoading(false);
+        setAccessChecking(false);
+      }
+    }
+  }, [verifyAdminByApi]);
 
   useEffect(() => {
     syncUser();
     if (!isSupabaseConfigured) return undefined;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (
-        event === "SIGNED_IN" ||
-        event === "SIGNED_OUT" ||
-        event === "TOKEN_REFRESHED"
-      ) {
-        setLoading(true);
-        syncUser();
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (["SIGNED_IN", "SIGNED_OUT", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
+        void syncUser(event, session);
       }
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      authCheck.current++;
+      subscription.unsubscribe();
+    };
   }, [syncUser]);
 
-  useEffect(() => {
-    if (!loading) return undefined;
-    const t = window.setTimeout(() => setLoading(false), 3_000);
-    return () => window.clearTimeout(t);
-  }, [loading]);
-
-  const hasAdminAccess = isProfileAdmin(profile) || adminApiOk;
-
-  useEffect(() => {
-    if (loading || !user) {
-      setAdminApiOk(false);
-      setAccessChecking(false);
-      return undefined;
-    }
-    if (isProfileAdmin(profile)) {
-      setAdminApiOk(true);
-      setAccessChecking(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    setAccessChecking(true);
-    verifyAdminByApi().then((ok) => {
-      if (cancelled) return;
-      setAdminApiOk(ok);
-      setAccessChecking(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [loading, user, profile, verifyAdminByApi]);
+  const hasAdminAccess = Boolean(user?.id && adminApiOk);
 
   const loadStats = useCallback(async (opts = {}) => {
     const quiet = opts?.quiet === true;

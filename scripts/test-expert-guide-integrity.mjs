@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {stripContentGateViolationsFromPack} from "../lib/product/contentGateSystem.js";
+import {detectRegionCommonSenseViolations} from "../lib/product/humanityCommonSenseEngine.js";
+import {guideBrief,columnFormat} from "../lib/product/expertGuideBrief.mjs";
+const input={region:"홍대",industry:"가구점",brandName:"예시 브랜드",topic:"공간에 맞는 가구"};
+assert.equal(detectRegionCommonSenseViolations("휴대전화에 사진을 담아요.",input).ok,true);
+assert.equal(detectRegionCommonSenseViolations("휴대전화 사진은 대전에서 찍은 겁니다.",input).ok,false);
+const pack={sections:[{heading:"사진",body:"침대 폭을 실측할 때는 안쪽에서 재세요.\n\n누워 보기 전 무엇이 걸리나요?"}]};
+const clean=stripContentGateViolationsFromPack(pack,input,{expertGuide:true});
+assert.equal(clean.sections[0].body,pack.sections[0].body);
+assert.doesNotMatch(JSON.stringify(clean),/예약 후|운영 시간/);
+const data=guideBrief({...input,researchFacts:[{source:"brand_engine",fact:"예약 필수"},{source:"editor_reference",fact:"제품 크기"}]},{},"2800~3500");
+assert.deepEqual(JSON.parse(data[1].content).references,["제품 크기"]);
+assert.deepEqual(columnFormat.json_schema.schema.properties.blog.required,["title","sections","conclusion"]);
+console.log("PASS expert guide, facts, region and unsupported boilerplate regression");
