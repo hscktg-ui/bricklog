@@ -21,6 +21,7 @@ const STEPS = [
   { phase: 0, id: "blog-async-job", cmd: "npm", args: ["run", "test:blog-async-job"] },
   { phase: 1, id: "content-history-ssot", cmd: "npm", args: ["run", "test:content-history-ssot"] },
   { phase: 1, id: "quality-leap-finish", cmd: "npm", args: ["run", "test:quality-leap-finish"] },
+  { phase: 1, id: "final-guide-heading-naturalness", cmd: "node", args: ["--import", "./scripts/register-alias.mjs", "scripts/test-final-guide-heading-naturalness.mjs"] },
   { phase: 1, id: "core-rules", cmd: "npm", args: ["run", "test:core-rules"] },
   { phase: 1, id: "unified-pass-min", cmd: "npm", args: ["run", "test:unified-pass-min"] },
   { phase: 1, id: "unified-delivery-gate", cmd: "npm", args: ["run", "test:unified-delivery-gate"] },
