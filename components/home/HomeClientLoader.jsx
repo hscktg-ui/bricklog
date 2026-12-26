@@ -12,7 +12,7 @@ function InitialLanding() {
         <div className={styles.quietScreen}>
           <div className={styles.quietCenter} lang="en">
             <h1 lang="en">Beyond <em>the link.</em></h1>
-            <p className={styles.quietDescription} lang="ko">내 링크를 점검하고, 고객에게 공유할 준비를 해보세요.</p>
+            <p className={styles.quietDescription} lang="ko">하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.</p>
             <p className={styles.quietLoading} role="status" lang="ko">브릭로그를 여는 중…</p>
           </div>
         </div>

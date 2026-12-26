@@ -49,6 +49,18 @@ assert.equal(inspectPublicLink("https://example.com/?").hasExtra, true);
 assert.deepEqual(Object.keys(safeCheck).sort(), ["action","hasExtra","host","safeUrl","scheme"]);
 for(const invalid of ["javascript:alert(1)","https://user:pass@example.com","https://127.0.0.1","http://2130706433","https://[::1]","https://localhost","https://shop.internal","https://example.com:444","https://exa\nmple.com","https:example.com","file:///tmp/test", "example.com@localhost", "https://example.com\\@evil.test", "example", "https://" + "a".repeat(2049)]) assert.equal(inspectPublicLink(invalid),null,invalid);
 assert.ok(hero.includes("무료로 내 링크 만들기") && hero.includes("가입 후 고객 안내 링크와 QR을 만들 수 있어요."));
+// Users with no prior website can start using the existing owner path immediately,
+// without inventing a URL, running a provider check or submitting the URL form.
+assert.ok(hero.includes('하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.'));
+assert.ok(hero.includes('Share updates with one reusable link and QR. Track views and inquiries.'));
+assert.ok(loader.includes('하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.'));
+const direct = hero.slice(hero.indexOf('<div className={styles.quietStartWithoutLink}>'),hero.indexOf('      )}\n    </section>'));
+assert.ok(direct.includes('type="button" onClick={onStart} data-briclog-cta="start"'));
+assert.ok(direct.includes('t.startWithoutLinkNote') && hero.includes('Sign-up and workspace are in Korean.'));
+assert.ok(hero.indexOf('</form>') < hero.indexOf('<div className={styles.quietStartWithoutLink}>'));
+assert.ok(page.includes('<LiveLinkHero onStart={() => openSignup("live_link")}'));
+assert.ok(css.includes('.quietStartWithoutLink button{display:inline-flex;gap:8px;min-height:44px'));
+
 assert.ok(page.includes('useState("ko")') && hero.includes("실제 문의 전송·AI 호출 없음"));
 assert.ok(!read("lib/landing/publicLinkCheck.mjs","utf8").includes("fetch("));
 assert.ok(!hero.includes("고객으로 가격 문의하기"));
