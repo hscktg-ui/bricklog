@@ -5,6 +5,16 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_live_generation_probe:
+        description: "Run live research and async generation (may consume provider credits)"
+        type: boolean
+        default: false
+      run_auth_only_probe:
+        description: "Check an existing confirmed QA account (sign-in only; no generation)"
+        type: boolean
+        default: false
 
 concurrency:
   group: quality-regression-${{ github.ref }}
@@ -29,8 +39,8 @@ jobs:
           BRICLOG_FAST_PIPELINE: "true"
 
   prod-async-probe:
-    name: Prod async signup SLA
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Manual live research + async generation SLA
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_live_generation_probe == true }}
     needs: phase-gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -40,7 +50,7 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-      - name: Check production SLA configuration
+      - name: Check manual live generation probe configuration
         run: node scripts/lib/asyncProbeAuth.mjs
         env: &probe-env
           BASE_URL: https://briclog.ai
@@ -51,4 +61,34 @@ jobs:
           PROBE_BATCH_GAP_MS: "0"
       - run: npm ci
       - run: npm run test:probe-async-signup-sla
+        env: *probe-env
+
+  prod-auth-only-probe:
+    name: Manual existing QA account sign-in (no generation)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_auth_only_probe == true && inputs.run_live_generation_probe == false }}
+    needs: phase-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Verify existing QA account configuration
+        run: node scripts/lib/asyncProbeAuth.mjs
+        env: *probe-env
+      - run: npm ci
+      - name: Check confirmed sign-in only
+        run: |
+          node --input-type=module - <<'NODE'
+          import { probeLogin } from './scripts/lib/asyncProbeAuth.mjs';
+          const result = await probeLogin(process.env);
+          if (!result.ok) {
+            console.error('Existing QA account sign-in not verified.');
+            process.exitCode = 1;
+          } else {
+            console.log('Existing confirmed QA account sign-in verified (no signup or generation).');
+          }
+          NODE
         env: *probe-env
