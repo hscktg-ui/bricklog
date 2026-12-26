@@ -103,6 +103,7 @@ export default function AuthForm({
   const lastCheckedEmailRef = useRef("");
   const prevEmailTrimRef = useRef("");
   const signupPhoneE164Ref = useRef("");
+  const signupSuccessEmittedRef = useRef(false);
   const [publicTestDraft, setPublicTestDraft] = useState(null);
 
   const hasSocial = getEnabledOAuthProviders().length > 0;
@@ -245,27 +246,77 @@ export default function AuthForm({
   }, [email, mode, runEmailAvailabilityCheck]);
 
   const finalizeAuthenticatedSession = useCallback(
-    async ({ successToast, trackSignupSuccess = false }) => {
-      try {
-        if (trackSignupSuccess) {
-          await fetchWithAuth("/api/auth/terms", {
-            method: "POST",
-            body: JSON.stringify({
-              termsAgreed: true,
-              privacyAgreed: true,
-              marketingAgreed,
-            }),
-          });
+    async ({ successToast, trackSignupSuccess = false, signupUserId = null }) => {
+      const durableSignupProfile = (result) =>
+        result?.ok === true &&
+        result.profile?.id === signupUserId &&
+        Number.isFinite(Date.parse(result.profile?.termsAgreedAt)) &&
+        Number.isFinite(Date.parse(result.profile?.privacyAgreedAt)) &&
+        result.profile?.termsVersion === TERMS_VERSION &&
+        result.profile?.privacyVersion === PRIVACY_VERSION;
+      let signupProfileConfirmed = false;
+      if (trackSignupSuccess) {
+        // The server must compare this registration identity before either write.
+        const headers = { "X-Briclog-Expected-User-Id": signupUserId };
+        const readOrCreateProfile = () =>
+          fetchWithAuth("/api/auth/profile", { method: "POST", headers });
+        try {
+          signupProfileConfirmed = durableSignupProfile(await readOrCreateProfile());
+        } catch {
+          // A newly registered profile may not be ready yet.
         }
-        await fetchWithAuth("/api/auth/profile", { method: "POST" });
-      } catch {
-        /* 프로필 테이블 미적용 시에도 로그인은 유지 */
+        if (!signupProfileConfirmed) {
+          try {
+            await fetchWithAuth("/api/auth/terms", {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                termsAgreed: true,
+                privacyAgreed: true,
+                marketingAgreed,
+              }),
+            });
+          } catch {
+            // The final profile response, not the request alone, is authoritative.
+          }
+          try {
+            signupProfileConfirmed = durableSignupProfile(await readOrCreateProfile());
+          } catch {
+            // A missing or unreadable profile must not count as a completed signup.
+          }
+        }
+      } else {
+        try {
+          await fetchWithAuth("/api/auth/profile", { method: "POST" });
+        } catch {
+          /* Preserve ordinary login when profile storage fails. */
+        }
+      }
+      if (trackSignupSuccess) {
+        let signupSessionConfirmed = false;
+        try {
+          const { data } = await supabase.auth.getSession();
+          signupSessionConfirmed = Boolean(data?.session?.access_token &&
+            data.session.user?.id === signupUserId);
+        } catch {
+          // The session may have changed during setup.
+        }
+        if (!signupSessionConfirmed) {
+          onToast?.("가입은 완료됐지만 로그인 상태를 확인하지 못했습니다. 다시 로그인해 주세요.", "error");
+          setMode(MODES.login);
+          return;
+        }
       }
       persistSavedEmail(email, saveEmail);
-      if (trackSignupSuccess) {
-        recordSignupFunnelStep("signup_success", getSignupAttributionSource());
+      if (trackSignupSuccess && !signupProfileConfirmed) {
+        onToast?.("로그인은 되었지만 약관·프로필 저장을 확인하지 못했습니다. 잠시 후 다시 로그인해 주세요.", "error");
+      } else {
+        if (trackSignupSuccess && !signupSuccessEmittedRef.current) {
+          signupSuccessEmittedRef.current = true;
+          recordSignupFunnelStep("signup_success", getSignupAttributionSource());
+        }
+        onToast?.(successToast, "success");
       }
-      onToast?.(successToast, "success");
       onAuthSuccess?.();
     },
     [email, saveEmail, marketingAgreed, onToast, onAuthSuccess]
@@ -387,16 +438,24 @@ export default function AuthForm({
         }
 
         let sessionReady = false;
-        if (regData.session?.access_token && regData.session?.refresh_token) {
+        let signupUserId = null;
+        const expectedUserId = typeof regData.userId === "string" && regData.userId.trim() &&
+          (regData.user == null || regData.user.id === regData.userId)
+          ? regData.userId : null;
+        if (expectedUserId && regData.session?.access_token && regData.session?.refresh_token) {
           const { error: sessionErr } = await supabase.auth.setSession({
             access_token: regData.session.access_token,
             refresh_token: regData.session.refresh_token,
           });
-          sessionReady = !sessionErr;
-          if (sessionReady) {
+          if (!sessionErr) {
             for (let i = 0; i < 4; i += 1) {
               const { data: sessionData } = await supabase.auth.getSession();
-              if (sessionData?.session) break;
+              const observed = sessionData?.session;
+              if (observed?.access_token && observed?.user?.id === expectedUserId) {
+                sessionReady = true;
+                signupUserId = observed.user.id;
+                break;
+              }
               await new Promise((r) => setTimeout(r, 120));
             }
           }
@@ -425,6 +484,7 @@ export default function AuthForm({
           successToast:
             "가입되었습니다. 닉네임·호칭은 로그인 후 안내에서 입력할 수 있어요.",
           trackSignupSuccess: true,
+          signupUserId,
         });
         return;
       }
