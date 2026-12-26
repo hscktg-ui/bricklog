@@ -14,6 +14,9 @@ for (const key of files) {
   assert(source.includes(`buildLinkCheckMetadata('${key}')`) && source.includes(`pageKey="${key}"`));
   assert(fs.readFileSync(new URL('../app/sitemap.js',import.meta.url),'utf8').includes(`path: "${LINK_CHECK_ROUTES[key]}"`));
 }
+assert.equal(LINK_CHECK_PAGES.support.fallback.href, '/terms');
+assert(LINK_CHECK_PAGES.support.fallback.ko.includes('제14조') && LINK_CHECK_PAGES.support.fallback.en.includes('Article 14'));
+assert(files.filter(key=>LINK_CHECK_PAGES[key].fallback).join(',')==='support');
 const privacy=JSON.stringify(LINK_CHECK_PAGES.privacy);
 assert(privacy.includes('별도로 수집·저장·전송하지 않습니다') && privacy.includes('does not separately collect, store or transmit') && privacy.includes('임의 URL로 직접 네트워크 요청을 보내지 않습니다') && privacy.includes('does not make direct network requests to arbitrary URLs') && privacy.includes('ChatGPT/OpenAI') && privacy.includes('does not make assertions here about the host platform’s retention period'));
 const terms=JSON.stringify(LINK_CHECK_PAGES.terms);
@@ -21,5 +24,6 @@ assert(terms.includes('free') && terms.includes('no payment feature') && terms.i
 const component=fs.readFileSync(new URL('../components/legal/LinkCheckPublicPage.jsx',import.meta.url),'utf8');
 for (const href of ['/help','/privacy','/terms']) assert(component.includes(`href="${href}"`));
 assert(component.includes('lang="ko"') && component.includes('lang="en"') && component.includes('id="landing-main"') && component.includes('aria-current') && component.includes('href="#link-check-ko"') && component.includes('href="#link-check-en"'));
+assert(component.includes('page.fallback.href') && component.includes('page.fallback[lang]'));
 assert(!/use client|fetch\(|localStorage|sessionStorage|supabase|analytics|trackEvent|sendBeacon/i.test(component));
 console.log('PASS: 4 bilingual public route definitions, canonical metadata wiring, sitemap, separate privacy/terms scope, free entry, accessibility links and no new tracker');

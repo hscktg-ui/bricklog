@@ -34,6 +34,7 @@ export default function LinkCheckPublicPage({ pageKey }) {
             <h3 id={`link-check-${lang}-section-${i}`} className="text-lg font-semibold">{part[lang][0]}</h3>
             <p className="break-words text-base leading-relaxed text-[#53635b]">{part[lang][1]}</p>
           </section>)}
+          {page.fallback && <p className="text-sm leading-relaxed"><a href={page.fallback.href} className="font-semibold text-[#155a42] underline underline-offset-4">{page.fallback[lang]}</a></p>}
         </section>)}
         <div className="mt-7 flex flex-col items-start gap-4 text-sm text-[#155a42]">
           <a className="inline-flex min-h-11 items-center rounded-lg bg-[#155a42] px-4 py-2 font-semibold text-white" href={LINK_CHECK_ENTRY}>무료 링크 점검 / Free Link Check →</a>
