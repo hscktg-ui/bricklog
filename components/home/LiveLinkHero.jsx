@@ -115,7 +115,7 @@ function LinkDemo({ sample }) {
 
 const entryCopy = {
   en: {
-    heading: <>Beyond <em>the link.</em></>, description: "Check a public link. Make it easier to share.",
+    heading: <>Beyond <em>the link.</em></>, description: "Share updates with one reusable link and QR. Track views and inquiries.",
     label: "Your public website address", placeholder: "Enter a website address",
     submit: "Check this link", note: "Address-format check only. No website data is read.",
     error: "Enter a public website address, for example shop.example.com or https://shop.example.com. Remove credentials and internal addresses.",
@@ -129,10 +129,11 @@ const entryCopy = {
       "check-destination": ["Confirm the address opens, then use one reusable customer link.", "The address has a public-domain format without extra parameters. Test that it opens the intended page before sharing your own reusable BRICLOG link and QR."],
     },
     disclaimer: "Only the address format was checked. The website, its availability and customer activity were not inspected. Query strings and fragments are not retained in the entry. No AI call or inquiry was sent.",
+    startWithoutLink: "No link yet? Sign up free to create one", startWithoutLinkNote: "Sign-up and workspace are in Korean.",
     create: "Start free · Create my link", accountNote: "Create a customer link and QR after sign-up. Sign-up and workspace are currently in Korean.",
   },
   ko: {
-    heading: <>Beyond <em>the link.</em></>, description: "내 링크를 점검하고, 고객에게 공유할 준비를 해보세요.",
+    heading: <>Beyond <em>the link.</em></>, description: "하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.",
     label: "공개 웹사이트 주소", placeholder: "네이버 플레이스·홈페이지 주소",
     submit: "링크 점검하기", note: "주소 형식만 확인합니다. 실제 사이트 데이터는 읽지 않아요.",
     error: "공개 웹사이트 주소를 입력해 주세요. 예: shop.example.com 또는 https://shop.example.com. 로그인 정보와 내부 주소는 사용할 수 없습니다.",
@@ -146,6 +147,7 @@ const entryCopy = {
       "check-destination": ["주소가 열리는지 확인하고 링크 하나로 안내하세요.", "추가 정보 없는 공개 도메인 형식입니다. 원하는 페이지가 열리는지 확인한 뒤 고객이 다시 쓸 수 있는 브릭로그 링크와 QR을 만드세요."],
     },
     disclaimer: "주소 형식만 확인했습니다. 사이트 열림·본문·고객 반응은 확인하지 않았으며, 입력에 포함된 쿼리와 해시는 보관하지 않습니다. 실제 문의 전송·AI 호출 없음.",
+    startWithoutLink: "링크가 없다면 · 무료 가입 후 만들기", startWithoutLinkNote: null,
     create: "무료로 내 링크 만들기", accountNote: "가입 후 고객 안내 링크와 QR을 만들 수 있어요.",
   },
 };
@@ -227,6 +229,10 @@ function QuickExperience({ onStart, locale }) {
             {error && <p className={styles.linkError} id="briclog-link-error" role="alert">{t.error}</p>}
             <p className={styles.quietNote} id="briclog-link-note">{t.note}</p>
           </form>
+          <div className={styles.quietStartWithoutLink}>
+            <button type="button" onClick={onStart} data-briclog-cta="start">{t.startWithoutLink} <span aria-hidden="true">→</span></button>
+            {t.startWithoutLinkNote && <small>{t.startWithoutLinkNote}</small>}
+          </div>
         </div>
       )}
     </section>
