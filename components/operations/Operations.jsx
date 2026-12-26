@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import LiveManager from '@/components/live/LiveManager';
 import Logo from '@/components/Logo';
 import { profileNeedsSetup } from '@/lib/auth/profilePersonalization';
@@ -11,6 +11,8 @@ import { auditText } from '@/lib/operations/audit.mjs';
 import { sampleStores, storeBySlug } from '@/lib/operations/stores.mjs';
 import { recordStatus, scan, reviewedStore, revisedStore, auditState } from '@/lib/operations/workspace.mjs';
 import { Findings } from './ReviewHero';
+import { indexParagraphs, paragraphIssues } from '@/lib/operations/paragraphReview.mjs';
+import ColumnPicker from './ColumnPicker';
 import './operations.css';
 
 const NOW=()=>new Date().toISOString();
@@ -39,7 +41,10 @@ function OutcomeComparison({entries}){
     <small>입력한 수치를 비교합니다. 같은 날 같은 출처는 마지막 기록을 사용합니다. 게시물의 직접 효과를 뜻하지 않습니다.</small>
   </section>;
 }
-const statusOf=(s,d,all)=> d.kind==='live'&&s.unavailable?'확인 실패':recordStatus(d,s,all);
+const statusOf=(s,d,all,index)=>{
+  const current=d.kind==='live'&&s.unavailable?'확인 실패':recordStatus(d,s,all);
+  return index && !problem(current) && !d.verified && paragraphIssues(d,s,index).length ? '확인 필요' : current;
+};
 const problem=s=>['충돌','확인 필요','확인 실패'].includes(s);
 function TextField({label,value,onChange,lines,hint,max=120,lock=false,type='text'}){
   const props={value:value??'',onChange:e=>onChange(e.target.value),placeholder:hint,maxLength:max,readOnly:lock};
@@ -76,10 +81,14 @@ export default function Operations({user,profile,onLogout,onProfile}){
     window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);
   },[dirty,busy]);
   const all=db?.stores||[],store=all.find(a=>a.id===sid)||all[0];
-  const rows=all.flatMap(s=>s.docs.map(d=>({s,d,status:statusOf(s,d,all)})));
+  const paragraphIndex=useMemo(()=>indexParagraphs(db?.stores || []),[db?.stores]);
+  const rows=all.flatMap(s=>s.docs.map(d=>({s,d,status:statusOf(s,d,all,paragraphIndex)})));
   const unavailable=all.filter(s=>s.unavailable&&!s.docs.some(d=>d.kind==='live'));
   const flagged=rows.filter(i=>problem(i.status)), approved=rows.filter(i=>i.status==='재확인 대기');
-  const issues=store&&draft.text.trim()?scan(draft.text,store,all,draft.kind==='live'):[];
+  const issues=store&&draft.text.trim()?[
+    ...scan(draft.text,store,all,draft.kind==='live'),
+    ...(!draft.verified ? paragraphIssues(draft,store,paragraphIndex) : []),
+  ]:[];
   const cached=store?.docs.find(d=>d.id===draft.id);
   const locked=draft.kind==='live';
   function clear(){setError('');setMsg('')}
@@ -279,6 +288,12 @@ export default function Operations({user,profile,onLogout,onProfile}){
           <button className="bo-link" onClick={findPrior}>저장한 글 불러오기</button>}</div>
           {!locked&&imported.length>0&&<select aria-label="저장한 글 선택" value="" onChange={e=>{const item=imported.find(x=>x.id===e.target.value);if(item&&leave()){setDraft({...newCopy(),title:(item.title||'저장 원고').slice(0,120),text:item.full_content});change(true);setAI(false);importRows([])}}}><option value="">내 원고 선택 · 최근 40건</option>{imported.map(x=><option value={x.id} key={x.id}>{x.title||x.channel} · {date(x.updated_at)}</option>)}</select>}
           {locked?<small>{store.unavailable?'이전 조회 자료 · ':''}{date(draft.at)}</small>:<>
+          {!draft.id&&!draft.text.trim()&&!draft.title.trim()&&<ColumnPicker
+            key={store.id} store={store} busy={busy} index={paragraphIndex}
+            onPick={({title,text})=>{
+              setDraft({...newCopy(),kind:'블로그',title,text,assignee:draft.assignee,url:draft.url});
+              change(true); setAI(false); clear(); importRows([]);
+            }}/>}
           <TextField label="원고 제목" value={draft.title} hint="예) 졸업식 꽃다발 안내" onChange={v=>patch('title',v)}/>
           <div className="bo-pair"><label>구분<select value={draft.kind} onChange={e=>patch('kind',e.target.value)}>{['원고','홈페이지','플레이스','블로그','인스타','예약 글','점검표'].map(x=><option key={x}>{x}</option>)}</select></label>
           <TextField label="담당자" value={draft.assignee} hint="승인 시 필수" onChange={v=>patch('assignee',v)}/></div>
@@ -293,7 +308,8 @@ export default function Operations({user,profile,onLogout,onProfile}){
             <small>근거 링크와 승인 문장이 필요합니다. 링크는 직접 열어 확인하세요. 원고나 링크 수정 시 다시 승인해야 합니다.</small>
             <button className="bo-btn main" onClick={()=>saveDoc('반영 확인')}>승인본과 대조해 확인 기록</button></>}
         </section><aside className="bo-card"><div className="bo-row split"><h2>기본 검수</h2><Tag>{draft.text.trim()?auditState(issues):'입력 대기'}</Tag></div>
-        <Findings items={issues}/>{!issues.length&&<p>{draft.text.trim()?'기본 규칙에서 충돌을 찾지 못했습니다. 누락된 조건과 문맥도 확인하세요.':'본문을 입력하면 결제, 예약, 배송, 가격, 운영시간과 지점 표기를 확인합니다.'}</p>}
+        <Findings items={issues}/>{!issues.length&&<p>{draft.text.trim()?'기본 규칙에서 충돌을 찾지 못했습니다. 누락된 조건과 문맥도 확인하세요.':'결제·가격·운영시간·지점 표기와 내 원고의 중복 문단을 확인합니다.'}</p>}
+        {!locked&&<small>이 계정에 저장한 원고와 한 문단씩 비교합니다. 상호·지점명과 문장부호를 뺀 32자 이상 문단이 대상입니다.</small>}
         <hr/><div className="bo-row split"><h2>AI 문맥 검토</h2><button className="bo-btn" disabled={busy||!draft.text.trim()||draft.text.length>8000} onClick={analyze}>{busy?'처리 중…':'AI로 검토'}</button></div>
         <p>기준과 어긋나는 문장, 빠진 조건, 확인이 필요한 고객 약속을 찾습니다.</p>
         <small>버튼을 누르면 등록한 이름과 지점명, 주소, 기준, 원고를 OpenAI에 보냅니다. 개인정보와 비밀정보는 제외해 주세요. 원고는 8,000자까지 지원합니다.</small>
