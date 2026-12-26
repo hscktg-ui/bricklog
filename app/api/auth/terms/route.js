@@ -16,6 +16,16 @@ export async function POST(request) {
     );
   }
 
+  // Signup requests carry the account ID returned by registration. Do not
+  // mutate a different account even if the browser switched sessions.
+  const expectedUserId = request.headers.get("X-Briclog-Expected-User-Id");
+  if (expectedUserId !== null && expectedUserId !== auth.user.id) {
+    return NextResponse.json(
+      { ok: false, code: "SIGNUP_ACCOUNT_MISMATCH", userMessage: "로그인 계정이 변경되었습니다. 다시 로그인해 주세요." },
+      { status: 409 }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     if (!body.termsAgreed || !body.privacyAgreed) {
