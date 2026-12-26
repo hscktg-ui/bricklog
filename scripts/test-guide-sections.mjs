@@ -1,11 +1,16 @@
+import {evidenceProblem} from "../lib/content/groundedSafety.js";
 import assert from "node:assert/strict";
 import {guideFormat,unpackGuide} from "../lib/product/expertGuideBrief.mjs";
 import {stripSearchSnippetLeakFromPack} from "../lib/product/brandJournalistDirective.js";
 import {filterBlogPack} from "../utils/filterForbiddenWords.js";
+const evidence={required:[]};
+assert.equal(evidenceProblem("비용이 더 들어가니까요.",{},evidence),"");
+assert.equal(evidenceProblem("비용이 더 들어가니까요. 매장을 들어가니 햇살이 비쳤어요.",{},evidence),"visit_evidence_required");
+assert.equal(evidenceProblem("매장에 들어가니까 눈에 띄었어요.",{},evidence),"visit_evidence_required");
 const body="집에서 쓸 물건이 지나갈 문 폭부터 줄자로 재어 보면 좁은 길을 먼저 찾을 수 있죠.";
 const sample={title:"가구를 옮길 때 먼저 살펴볼 문",conclusion:body};
 for (const key of guideFormat.json_schema.schema.properties.blog.required)
-  if (!(key in sample)) sample[key]={heading:"문을 여는 방향",body};
+  if (!(key in sample)) sample[key]={heading:["문을","여는","방향"],body};
 const pack=JSON.parse(unpackGuide(JSON.stringify({blog:sample}))).blog;
 assert.equal(pack.sections.length,7);
 delete sample.method;
