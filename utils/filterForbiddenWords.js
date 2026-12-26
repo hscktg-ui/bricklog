@@ -62,7 +62,7 @@ function replaceForbiddenInSentence(sentence, forbidden) {
   return cleanOutputText(s);
 }
 
-function filterParagraph(text, forbidden) {
+function filterParagraph(text, forbidden, minimum = 6) {
   const sentences = String(text || "")
     .split(/(?<=[.!?…])\s+|\n+/)
     .map((s) => s.trim())
@@ -71,7 +71,7 @@ function filterParagraph(text, forbidden) {
   const kept = sentences
     .map((s) => replaceForbiddenInSentence(s, forbidden))
     .filter((s) => {
-      if (!s || s.length < 6) return false;
+      if (!s || s.length < minimum) return false;
       const lower = s.toLowerCase();
       if (lower.includes("undefined") || lower.includes("null")) return false;
       return !forbidden.some(
@@ -92,7 +92,7 @@ export function filterBlogPack(blog, forbidden) {
   const filter = (t) => filterParagraph(t, forbidden);
 
   const sections = (blog.sections || []).map((sec) => ({
-    heading: filter(sec.heading) || sec.heading,
+    heading: filterParagraph(sec.heading, forbidden, 1),
     body: filter(sec.body),
   })).filter((s) => s.body && s.body.length > 20);
 
