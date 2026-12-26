@@ -92,10 +92,10 @@ export default function OperatorBatch() {
     const {signal}=ctrl;
     setNotice(""); setBusy(true);
     const todo=rows.filter(r=>!r.started);
-    let halt=false,next=0;
+    let halt=false,next=0,quota=false;
     try{
       const {runProductionBlog}=await import("@/lib/generation/operatorBatch");
-      const worker=async()=>{
+      const worker=async(first=false)=>{
         while(todo.length && !signal.aborted && !halt){
           const cur=todo.shift();
           const when=Math.max(Date.now(),next);
@@ -106,16 +106,24 @@ export default function OperatorBatch() {
           change({started:true,stage:"준비 중"});
           try {
             const res=await runProductionBlog(cur.input,{signal,onJob:jobId=>change({jobId}),onStage:s=>change({stage:String(s).slice(0,55)})});
+            if(res.pack?._meta?.providerExhausted){halt=true;quota=true;}
             change({production:true,jobId:res.jobId,input:summarizeInput(res.input),pack:res.pack,elapsedMs:res.elapsedMs,stage:deliveryLabel(res.pack)});
           }catch(e){
             if(signal.aborted)return;
             change({error:e.code||"failed",stage:e.code?e.message:"생성 실패",elapsedMs:e.elapsedMs});
-            if(["rate_limit","provider_limit","auth_required","start_failed","invalid_input"].includes(e.code))halt=true;
+            if(e.code==="provider_limit")quota=true;
+            if(first||["rate_limit","provider_limit","auth_required","start_failed","invalid_input","service_error","network","timeout","research_failed"].includes(e.code))halt=true;
           }
+          if(first)return;
         }
       };
-      await Promise.all([worker(),worker(),worker(),worker()]);
-      if(halt && !signal.aborted)setNotice("한도 또는 접수 상태를 확인하세요. 남은 요청은 보류했습니다.");
+      // The first real row doubles as a readiness check. Never start the
+      // remaining workers during an outage. It is not an extra paid probe.
+      await worker(true);
+      if(!halt&&!signal.aborted)await Promise.all([worker(),worker(),worker(),worker()]);
+      if(halt && !signal.aborted)setNotice(quota?
+        "AI 이용 한도가 소진돼 추가 접수를 중단했습니다. 운영 API의 잔액을 확인하세요.":
+        "오류가 발생해 추가 접수를 중단했습니다. 이미 접수된 작업의 완료 여부를 확인하세요.");
     }catch{setNotice("검사 모듈을 열지 못했습니다. 페이지를 새로 열어 주세요.");}
     finally{if(active.current===ctrl){active.current=null;setBusy(false);}}
   }
@@ -127,7 +135,7 @@ export default function OperatorBatch() {
   }
   return <section className="my-4 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900">
     <h2 className="text-lg font-bold">운영 AI 원고 검사</h2>
-    <p className="my-2 text-sm text-slate-600">실제 조사와 생성 한도를 사용합니다. 자동 게시하지 않습니다. 결과는 이 탭에서만 확인할 수 있고 탭을 닫으면 검사 목록이 사라집니다.</p>
+    <p className="my-2 text-sm text-slate-600">실제 조사와 생성 한도를 사용합니다. 첫 요청이 성공하면 나머지 요청을 시작합니다. 자동 게시하지 않습니다. 결과는 이 탭에서만 확인할 수 있고 탭을 닫으면 검사 목록이 사라집니다.</p>
     {!rows.length?<><label className="block text-sm">상호 | 지역 | 업종 | 주제 | 참고자료(선택) (한 줄에 한 건, 최대 30건)
       <textarea className="mt-2 w-full rounded-lg border p-3" aria-label="생성 검사 목록" rows={4} value={text} onChange={e=>setText(e.target.value)} placeholder="새봄가구 | 서울 | 가구점 | 침대 크기 비교"/></label>
       <button type="button" className={action} onClick={prepare}>입력 목록 확인</button></>:

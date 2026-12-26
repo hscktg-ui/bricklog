@@ -1,3 +1,4 @@
+import {providerCreditExhausted,quotaMessage} from "@/lib/llm/providerQuota.mjs";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/api/rateLimit";
 import { requireVerifiedUser } from "@/lib/api/auth";
@@ -108,6 +109,11 @@ export async function POST(request) {
       geminiResearchFallback: brandContext._geminiLastError || null,
     });
   } catch (err) {
+    if (providerCreditExhausted(err)) {
+      console.error("[api/content/research] provider_limit");
+      return NextResponse.json({ok:false,code:"provider_limit",userMessage:quotaMessage},
+        {status:503,headers:{"Cache-Control":"no-store"}});
+    }
     console.error("[api/content/research]", err);
     await logError({
       userId: auth.user.id,
