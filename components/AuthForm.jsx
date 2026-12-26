@@ -259,7 +259,7 @@ export default function AuthForm({
         // The server must compare this registration identity before either write.
         const headers = { "X-Briclog-Expected-User-Id": signupUserId };
         const readOrCreateProfile = () =>
-          fetchWithAuth("/api/auth/profile", { method: "POST", headers });
+          fetchWithAuth("/api/auth/profile", { method: "POST", headers, timeoutMs: 10_000 });
         try {
           signupProfileConfirmed = durableSignupProfile(await readOrCreateProfile());
         } catch {
@@ -268,6 +268,7 @@ export default function AuthForm({
         if (!signupProfileConfirmed) {
           try {
             await fetchWithAuth("/api/auth/terms", {
+              timeoutMs: 10_000,
               method: "POST",
               headers,
               body: JSON.stringify({
@@ -413,6 +414,9 @@ export default function AuthForm({
           });
 
         const regRes = await fetch("/api/auth/signup/register", {
+          // A timed-out write may have reached the server. Never replay it.
+          signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout
+            ? AbortSignal.timeout(30_000) : undefined,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -423,7 +427,12 @@ export default function AuthForm({
             phoneVerificationId: signupPhoneVerificationId,
           }),
         });
-        const regData = await regRes.json().catch(() => ({}));
+        const regData = await regRes.json().catch(() => null);
+        if (!regData) {
+          onToast?.("가입 응답을 확인하지 못했습니다. 다시 가입하기 전에 같은 이메일로 로그인을 시도해 주세요.", "error");
+          setMode(MODES.login);
+          return;
+        }
         if (!regRes.ok || !regData.ok) {
           if (regData.code === "EMAIL_TAKEN") {
             redirectToLoginForExistingEmail(regData.userMessage);
@@ -456,7 +465,7 @@ export default function AuthForm({
                 signupUserId = observed.user.id;
                 break;
               }
-              await new Promise((r) => setTimeout(r, 120));
+              if (i < 3) await new Promise((r) => setTimeout(r, 120));
             }
           }
         }
@@ -502,6 +511,11 @@ export default function AuthForm({
       if (mode === MODES.login) {
         const { code } = classifyAuthError(err?.message);
         recordLoginFailure(code, authContext);
+      }
+      if (mode === MODES.signup && ["TimeoutError", "AbortError"].includes(err?.name)) {
+        onToast?.("가입 응답이 늦어지고 있습니다. 다시 가입하기 전에 같은 이메일로 로그인을 시도해 주세요.", "error");
+        setMode(MODES.login);
+        return;
       }
       const mapped = mapAuthError(err.message);
       if (mode === MODES.signup && /요청이 너무 많/i.test(mapped)) {
