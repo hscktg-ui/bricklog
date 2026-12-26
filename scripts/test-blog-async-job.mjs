@@ -50,3 +50,6 @@ assert(done?.status === "done", "done");
 assert(blogAsyncJobSnapshot(done).sectionCount === 1, "sections");
 
 console.log("PASS: blog-async-job");
+
+// Run the owner-scoped recovery envelope regression in the existing Phase Gate.
+await import("./test-async-blog-recovery-envelope.mjs");

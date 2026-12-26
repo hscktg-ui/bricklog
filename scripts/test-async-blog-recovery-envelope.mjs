@@ -1,0 +1,27 @@
+// Exact route behavior under injected synthetic auth/job store. No DB or provider.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const src=fs.readFileSync(new URL("../app/api/content/blog/async/[jobId]/route.js",import.meta.url),"utf8");
+const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+const make=new AsyncFunction("NextResponse","requireVerifiedUser","getBlogAsyncJob","blogAsyncJobSnapshot",src.slice(src.indexOf("export async function GET")).replace("export async function GET","async function GET")+"\nreturn GET;");
+const A="synthetic-a",B="synthetic-b",ID="10000000-0000-4000-8000-000000000001";
+const p={params:Promise.resolve({jobId:ID})};
+const pack={sections:[{heading:"synthetic",body:"test only"}]};
+let row={id:ID,userId:A,status:"done",persisted:true,result:{ok:true,mode:"llm",blogContent:pack}};
+let lookups=0;
+const auth=async r=>r.user?{user:{id:r.user},supabase:null}:{error:{status:401,message:"auth required"}};
+const get=async ({jobId,userId})=>{lookups++;return row.id===jobId&&row.userId===userId?row:null;};
+const snapshot=j=>({id:j.id,status:j.status,persisted:j.persisted,hasResult:Boolean(j.result),sectionCount:j.result?.blogContent?.sections?.length||0});
+const GET=await make({json:(body,{status=200}={})=>({body,status})},auth,get,snapshot);
+let r=await GET({},p);assert.equal(r.status,401);assert.equal(lookups,0);
+r=await GET({user:B},p);assert.equal(r.status,404);
+r=await GET({user:A},p);assert.equal(r.body.mode,"llm");assert.equal(r.body.status,"done");assert.equal(r.body.jobId,ID);assert.equal(r.body.snapshot.persisted,true);assert.deepEqual(r.body.blogContent,pack);
+row={...row,persisted:false};r=await GET({user:A},p);assert.equal(r.body.snapshot.persisted,false);
+row={...row,status:"pending",result:null};r=await GET({user:A},p);assert.equal(r.body.status,"pending");assert.equal(r.body.snapshot.hasResult,false);
+row={...row,status:"failed",result:{ok:false,userMessage:"synthetic-failure"}};r=await GET({user:A},p);assert.equal(r.body.status,"failed");assert.equal(r.body.ok,false);
+row={...row,status:"done",persisted:true,result:{ok:true,mode:"llm",blogContent:pack,jobId:"spoof",status:"pending",snapshot:{id:"spoof",persisted:false}}};
+r=await GET({user:A},p);assert.equal(r.body.jobId,ID);assert.equal(r.body.status,"done");assert.equal(r.body.snapshot.id,ID);assert.equal(r.body.snapshot.persisted,true);assert.equal(r.body.mode,"llm");assert.deepEqual(r.body.blogContent,pack);
+row={...row,result:{ok:false,mode:"llm",withheld:true,blogContent:pack,jobId:"spoof"}};
+r=await GET({user:A},p);assert.equal(r.body.ok,false);assert.equal(r.body.withheld,true);assert.equal(r.body.jobId,ID);
+r=await GET({user:A},p);assert.equal(r.body.jobId,ID);assert.deepEqual(r.body.blogContent,pack);
+console.log("PASS: 9 synthetic GET cases; owner auth/isolation, pending/failed, durable-vs-memory semantics, preserved pack/mode, authoritative envelope, withheld false-success prevention, repeat read.");
