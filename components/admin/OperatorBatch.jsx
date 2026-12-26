@@ -3,6 +3,51 @@ import { useEffect, useRef, useState } from "react";
 import { parseBriefs, deliveryLabel, summarizeInput } from "@/lib/generation/batchReview.mjs";
 
 const action="rounded-xl border px-4 py-2 text-sm font-semibold disabled:opacity-50";
+function SignupValidationProbe() {
+  const active=useRef(null);
+  const [checking,setChecking]=useState(false);
+  const [result,setResult]=useState("");
+  useEffect(()=>()=>{active.current?.abort();active.current=null;},[]);
+
+  async function check(){
+    if(active.current)return;
+    const controller=new AbortController();
+    active.current=controller;
+    setChecking(true);
+    setResult("");
+    const timer=setTimeout(()=>controller.abort(),20000);
+    const start=performance.now();
+    try{
+      const res=await fetch("/api/auth/signup/register",{
+        method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        referrerPolicy:"no-referrer",signal:controller.signal,
+        headers:{"Content-Type":"application/json"},body:"{}",
+      });
+      const data=await res.json().catch(()=>null);
+      const elapsed=Math.round(performance.now()-start);
+      const timing=res.headers.get("Server-Timing")||"";
+      const ms=timing.match(/(?:^|,)\s*register\s*;\s*dur=([0-9]+(?:\.[0-9]+)?)(?=\s*[,;]|\s*$)/i)?.[1];
+      const expected=res.status===400 && data?.ok===false && data?.code==="VALIDATION";
+      const outcome=expected?"빈 입력 정상 거절":"예상과 다른 응답";
+      if(active.current===controller)setResult(
+        outcome+" (HTTP "+res.status+") · 왕복 "+elapsed+"ms · 서버 "+(ms?ms+"ms":"측정값 없음")
+      );
+    }catch{
+      if(active.current===controller)setResult(controller.signal.aborted?"20초 내 응답 없음":"응답을 받지 못했습니다.");
+    }finally{
+      clearTimeout(timer);
+      if(active.current===controller){active.current=null;setChecking(false);}
+    }
+  }
+  return <div className="mt-4 border-t pt-3 text-sm">
+    <button type="button" className={action} disabled={checking} onClick={check}>
+      {checking?"검사 중…":"회원가입 입력 검증 시간 측정"}
+    </button>
+    <p className="mt-1 text-slate-600">빈 요청 1건이 HTTP 400으로 거절되는 시간을 잽니다. 계정 생성이나 로그인 시간은 포함되지 않습니다.</p>
+    <p className="mt-1 font-semibold" role="status">{result}</p>
+  </div>;
+}
+
 export default function OperatorBatch() {
   const [text,setText]=useState("");
   const [rows,setRows]=useState([]);
@@ -55,7 +100,7 @@ export default function OperatorBatch() {
           }
         }
       };
-      await Promise.all([worker(),worker(),worker()]);
+      await Promise.all([worker(),worker(),worker(),worker()]);
       if(halt && !signal.aborted)setNotice("한도 또는 접수 상태를 확인하세요. 남은 요청은 보류했습니다.");
     }catch{setNotice("검사 모듈을 열지 못했습니다. 페이지를 새로 열어 주세요.");}
     finally{if(active.current===ctrl){active.current=null;setBusy(false);}}
@@ -69,7 +114,7 @@ export default function OperatorBatch() {
   return <section className="my-4 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900">
     <h2 className="text-lg font-bold">운영 AI 원고 검사</h2>
     <p className="my-2 text-sm text-slate-600">실제 조사와 생성 한도를 사용합니다. 자동 게시하지 않습니다. 결과는 이 탭에서만 확인할 수 있고 탭을 닫으면 검사 목록이 사라집니다.</p>
-    {!rows.length?<><label className="block text-sm">상호 | 지역 | 업종 | 주제 (한 줄에 한 건, 최대 30건)
+    {!rows.length?<><label className="block text-sm">상호 | 지역 | 업종 | 주제 | 참고자료(선택) (한 줄에 한 건, 최대 30건)
       <textarea className="mt-2 w-full rounded-lg border p-3" aria-label="생성 검사 목록" rows={4} value={text} onChange={e=>setText(e.target.value)} placeholder="새봄가구 | 서울 | 가구점 | 침대 크기 비교"/></label>
       <button type="button" className={action} onClick={prepare}>입력 목록 확인</button></>:
     <>
@@ -92,5 +137,6 @@ export default function OperatorBatch() {
         <textarea readOnly rows={6} className="mt-1 w-full rounded border p-2 font-mono text-xs" aria-label="원문 및 검사 기록 JSON" value={JSON.stringify(rows)}/></div>}
     </>}
     {notice&&<p className="mt-2 text-sm" role="alert">{notice}</p>}
+    <SignupValidationProbe/>
   </section>;
 }
