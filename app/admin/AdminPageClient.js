@@ -13,6 +13,7 @@ import AdminDashboard from "@/components/admin/AdminDashboard";
 import AdminAdvisoryPanel from "@/components/admin/AdminAdvisoryPanel";
 import AdminOpsHub from "@/components/admin/AdminOpsHub";
 import AdminProductOverviewPanel from "@/components/admin/AdminProductOverviewPanel";
+import OperatorBatch from "@/components/admin/OperatorBatch";
 import AdminQualityOpsPanel from "@/components/admin/AdminQualityOpsPanel";
 import AdminCommandCenter from "@/components/admin/AdminCommandCenter";
 import AdminSectionNav from "@/components/admin/AdminSectionNav";
@@ -612,6 +613,7 @@ export default function AdminPageClient() {
           </>
         )}
 
+        <div hidden={adminSection !== "quality"}><OperatorBatch key={user.id} /></div>
         {adminSection === "quality" && (
           <>
         <AdminCommandCenter

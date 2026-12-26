@@ -11,14 +11,27 @@ const RATE_LIMIT_MSG = "요청이 많습니다. 잠시 후 다시 시도해 주�
  * 서버 가입 — admin.createUser로 Supabase 공개 signUp rate limit 회피
  */
 export async function POST(request) {
+  const started = performance.now();
+  // Only measure the register handler. Neither automatic login on the
+  // device nor profile/consent completion is implied by a successful POST.
+  function finish(response, outcome) {
+    const ms = Math.round(performance.now() - started);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Server-Timing", `register;dur=${ms}`);
+    console.info("briclog_signup_register", JSON.stringify({
+      outcome, status: response.status, ms,
+    }));
+    return response;
+  }
+
   let body;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
+    return finish(NextResponse.json(
       { ok: false, userMessage: "요청 형식이 올바르지 않습니다." },
       { status: 400 }
-    );
+    ), "bad_request");
   }
 
   const emailCheck = validateEmailFormat(body?.email);
@@ -30,11 +43,11 @@ export async function POST(request) {
       { max: 8, windowMs: 60 * 60_000 }
     );
     if (!emailLimit.ok) {
-      return rateLimit429(
+      return finish(rateLimit429(
         NextResponse,
         emailLimit,
         "같은 이메일로 가입 시도가 많습니다. 1시간 뒤 다시 시도해 주세요."
-      );
+      ), "rate_limited");
     }
   }
 
@@ -43,7 +56,7 @@ export async function POST(request) {
     windowMs: 60_000,
   });
   if (!ipLimit.ok) {
-    return rateLimit429(NextResponse, ipLimit, RATE_LIMIT_MSG);
+    return finish(rateLimit429(NextResponse, ipLimit, RATE_LIMIT_MSG), "rate_limited");
   }
 
   try {
@@ -62,15 +75,14 @@ export async function POST(request) {
           : result.code === "CONFIG"
             ? 503
             : 400;
-      return NextResponse.json(result, { status });
+      return finish(NextResponse.json(result, { status }), status === 503 ? "unavailable" : "rejected");
     }
 
-    return NextResponse.json(result);
-  } catch (err) {
-    console.error("[api/auth/signup/register]", err);
-    return NextResponse.json(
+    return finish(NextResponse.json(result), result.needsLogin ? "needs_login" : "session_issued");
+  } catch {
+    return finish(NextResponse.json(
       { ok: false, userMessage: "가입에 실패했습니다. 잠시 후 다시 시도해 주세요." },
       { status: 500 }
-    );
+    ), "server_error");
   }
 }
