@@ -29,8 +29,22 @@ function SignupValidationProbe() {
       const ms=timing.match(/(?:^|,)\s*register\s*;\s*dur=([0-9]+(?:\.[0-9]+)?)(?=\s*[,;]|\s*$)/i)?.[1];
       const expected=res.status===400 && data?.ok===false && data?.code==="VALIDATION";
       const outcome=expected?"빈 입력 정상 거절":"예상과 다른 응답";
+      const lookupStart=performance.now();
+      let lookup="이메일 조회 확인 불가";
+      if (expected) {
+        try {
+          // Reserved, non-routable QA address. This GET never creates an account.
+          const status=await fetch("/api/auth/check-email?email=registration-probe%40example.invalid",{
+            credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal
+          });
+          const check=await status.json();
+          if(status.ok && check?.ok===true && check.valid===true && typeof check.registered==="boolean") {
+            lookup="이메일 조회 "+Math.round(performance.now()-lookupStart)+"ms";
+          } else lookup="이메일 조회 미완료 (HTTP "+status.status+")";
+        } catch {lookup="이메일 조회 응답 없음";}
+      }
       if(active.current===controller)setResult(
-        outcome+" (HTTP "+res.status+") · 왕복 "+elapsed+"ms · 서버 "+(ms?ms+"ms":"측정값 없음")
+        outcome+" (HTTP "+res.status+") · 왕복 "+elapsed+"ms · 서버 "+(ms?ms+"ms":"측정값 없음")+" · "+lookup
       );
     }catch{
       if(active.current===controller)setResult(controller.signal.aborted?"20초 내 응답 없음":"응답을 받지 못했습니다.");
@@ -43,7 +57,7 @@ function SignupValidationProbe() {
     <button type="button" className={action} disabled={checking} onClick={check}>
       {checking?"검사 중…":"회원가입 입력 검증 시간 측정"}
     </button>
-    <p className="mt-1 text-slate-600">빈 요청 1건이 HTTP 400으로 거절되는 시간을 잽니다. 계정 생성이나 로그인 시간은 포함되지 않습니다.</p>
+    <p className="mt-1 text-slate-600">빈 요청 거절과 테스트 주소의 이메일 중복 조회를 각각 한 번 측정합니다. 계정 생성이나 로그인 시간은 포함되지 않습니다.</p>
     <p className="mt-1 font-semibold" role="status">{result}</p>
   </div>;
 }
