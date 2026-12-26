@@ -7,6 +7,10 @@ const BASE = resolvePublicSiteUrl();
 
 const STATIC_PATHS = [
   { path: "", priority: 1, changeFrequency: "daily" },
+  { path: "/link-check", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/link-check/support", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/link-check/privacy", priority: 0.4, changeFrequency: "monthly" },
+  { path: "/link-check/terms", priority: 0.4, changeFrequency: "monthly" },
   { path: "/help", priority: 0.85, changeFrequency: "weekly" },
   { path: "/guides", priority: 0.8, changeFrequency: "weekly" },
   { path: "/terms", priority: 0.4, changeFrequency: "monthly" },
