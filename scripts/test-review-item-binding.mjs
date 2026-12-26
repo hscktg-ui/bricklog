@@ -36,4 +36,19 @@ hasIssue(check("테스트로 21. 카드 전용", "테스트로 210. 카드 전�
 assert.ok(!check("카드로 2만원", "카드로 3만원").issues?.some(i=>i.field==="주소"));
 assert.equal(check("장소는 2층","장소는 3층").type,"unknown");
 assert.equal(check("테스트 나래점 상담 예약 불가","테스트 나래점 상담 예약 불가").type,"compared");
+// Equal price sets can hide a wrong model, size or seat count.
+for (const [a,b] of [
+  ["A형 매트리스","B형 매트리스"], ["매트리스 A형", "매트리스 B형"],
+  ["Q 매트리스", "K 매트리스"], ["모델 H12 프레임", "모델 H13 프레임"],
+  ["소파 3인용", "소파 4인용"], ["침대 LK", "침대 SS"], ["S-203 매트리스","S-405 매트리스"],
+]) {
+  const policy = a+" 100만원. "+b+" 200만원.";
+  for(const sep of [". ", ", ", " · ", "\n"]) {
+    hasIssue(check(policy,a+" 200만원"+sep+b+" 100만원"),"가격","block");
+    assert.equal(check(policy,b+" 2,000,000원"+sep+a+" 1,000,000원").type, "compared");
+  }
+}
+assert.equal(check("A형 매트리스 100만원.", "매트리스 A형은 100만 원입니다.").type, "compared");
+assert.equal(check("매트리스 퀸 100만원.", "Q 사이즈 매트리스 100만 원").type, "compared");
+hasIssue(check("A형 매트리스 100만원. B형 매트리스 200만원.", "매트리스 100만원"), "가격","check");
 console.log("PASS: item-price binding, equivalent amounts, branches and street identifiers");
