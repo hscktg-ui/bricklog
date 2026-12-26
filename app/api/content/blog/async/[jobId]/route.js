@@ -32,12 +32,14 @@ export async function GET(request, { params }) {
 
   if (job.status === "done" && job.result) {
     return NextResponse.json({
-      ok: job.result?.ok !== false,
       mode: "async_job",
+      ...job.result,
+      // The stored result carries manuscript metadata, not the job envelope.
+      // Always preserve the owner-scoped row identity and persistence state.
+      ok: job.result?.ok !== false,
       jobId,
       status: "done",
       snapshot: blogAsyncJobSnapshot(job),
-      ...job.result,
     });
   }
 
