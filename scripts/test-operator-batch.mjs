@@ -12,3 +12,7 @@ for(const bad of [{isPreview:true},{deliveryGrade:"draft"},{generationMode:"loca
  assert.notEqual(deliveryLabel({_meta:{...good._meta,...bad}}),deliveryLabel(good));
 assert.deepEqual(summarizeInput({...rows[0],token:"not included",brandId:"unknown"}),rows[0]);
 console.log("PASS · batch parsing, duplicate inputs, delivery labels and isolated export");
+const fact="제품의 안쪽 폭과 바깥 폭을 나눠서 잽니다.";
+assert.equal(parseBriefs(line+"|"+fact)[0].reference,fact);
+assert.throws(()=>parseBriefs(line+"|"+fact+"\n"+line));
+assert.throws(()=>parseBriefs(line+"|"+fact.repeat(30)));
