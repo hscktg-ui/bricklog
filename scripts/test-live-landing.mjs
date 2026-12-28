@@ -48,7 +48,12 @@ assert.deepEqual(safeCheck, inspectPublicLink("https://example.com/store?require
 assert.equal(inspectPublicLink("https://example.com/?").hasExtra, true);
 assert.deepEqual(Object.keys(safeCheck).sort(), ["action","hasExtra","host","safeUrl","scheme"]);
 for(const invalid of ["javascript:alert(1)","https://user:pass@example.com","https://127.0.0.1","http://2130706433","https://[::1]","https://localhost","https://shop.internal","https://example.com:444","https://exa\nmple.com","https:example.com","file:///tmp/test", "example.com@localhost", "https://example.com\\@evil.test", "example", "https://" + "a".repeat(2049)]) assert.equal(inspectPublicLink(invalid),null,invalid);
-assert.ok(hero.includes("무료로 내 링크 만들기") && hero.includes("가입 후 고객 안내 링크와 QR을 만들 수 있어요."));
+assert.ok(hero.includes("무료 가입 후 내 링크 만들기") && hero.includes("가입 후 고객 안내 링크와 QR을 만들 수 있어요."));
+assert.ok(hero.includes("Sign up free · Create my link"));
+assert.ok(hero.includes("주소 형식을 확인했어요. 이제 내 링크를 만드세요.") && hero.includes("실제 페이지가 열리는지는 확인하지 않았어요."));
+assert.ok(hero.includes("Format checked. Create your link.") && hero.includes("We did not check whether the page opens."));
+assert.ok(!hero.includes("Confirm the address opens, then use one reusable customer link.") && !hero.includes("주소가 열리는지 확인하고 링크 하나로 안내하세요."));
+assert.ok(hero.includes('className={styles.quietNext} data-briclog-cta="start"') && hero.includes('onClick={onStart} className={styles.quietNext}'));
 // Users with no prior website can start using the existing owner path immediately,
 // without inventing a URL, running a provider check or submitting the URL form.
 assert.ok(hero.includes('하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.'));

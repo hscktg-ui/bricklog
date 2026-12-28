@@ -126,11 +126,11 @@ const entryCopy = {
     actions: {
       "check-https": ["Check whether your link supports HTTPS before sharing.", "The address uses HTTP. If the site supports HTTPS, confirm that version opens before sharing it with customers."],
       "check-parameters": ["Check which link details are necessary before sharing.", "The address contains extra parameters or a fragment. Keep details that are required to reach the right page; remove unnecessary or private information only after verifying the link still works."],
-      "check-destination": ["Confirm the address opens, then use one reusable customer link.", "The address has a public-domain format without extra parameters. Test that it opens the intended page before sharing your own reusable BRICLOG link and QR."],
+      "check-destination": ["Format checked. Create your link.", "Public address format, no extra parameters. We did not check whether the page opens. Sign up free to share one BRICLOG link and QR."],
     },
     disclaimer: "Only the address format was checked. The website, its availability and customer activity were not inspected. Query strings and fragments are not retained in the entry. No AI call or inquiry was sent.",
     startWithoutLink: "No link yet? Sign up free to create one", startWithoutLinkNote: "Sign-up and workspace are in Korean.",
-    create: "Start free · Create my link", accountNote: "Create a customer link and QR after sign-up. Sign-up and workspace are currently in Korean.",
+    create: "Sign up free · Create my link", accountNote: "Create a customer link and QR after sign-up. Sign-up and workspace are currently in Korean.",
   },
   ko: {
     heading: <>Beyond <em>the link.</em></>, description: "하나의 링크와 QR로 안내하고, 조회·문의를 확인하세요.",
@@ -144,11 +144,11 @@ const entryCopy = {
     actions: {
       "check-https": ["공유하기 전에 HTTPS 주소를 확인하세요.", "HTTP로 입력한 주소입니다. 사이트가 HTTPS를 지원한다면, 그 주소가 실제로 열리는지 확인한 뒤 고객에게 공유하세요."],
       "check-parameters": ["공유에 필요한 주소 정보만 확인하세요.", "추가 정보가 포함되어 있습니다. 페이지 이동에 꼭 필요한 정보는 유지하고, 불필요하거나 비공개 정보는 제거해도 페이지가 열리는지 먼저 확인하세요."],
-      "check-destination": ["주소가 열리는지 확인하고 링크 하나로 안내하세요.", "추가 정보 없는 공개 도메인 형식입니다. 원하는 페이지가 열리는지 확인한 뒤 고객이 다시 쓸 수 있는 브릭로그 링크와 QR을 만드세요."],
+      "check-destination": ["주소 형식을 확인했어요. 이제 내 링크를 만드세요.", "추가 정보 없는 공개 주소 형식입니다. 실제 페이지가 열리는지는 확인하지 않았어요. 무료 가입 후 고객 안내를 하나의 브릭로그 링크와 QR로 공유할 수 있어요."],
     },
     disclaimer: "주소 형식만 확인했습니다. 사이트 열림·본문·고객 반응은 확인하지 않았으며, 입력에 포함된 쿼리와 해시는 보관하지 않습니다. 실제 문의 전송·AI 호출 없음.",
     startWithoutLink: "링크가 없다면 · 무료 가입 후 만들기", startWithoutLinkNote: null,
-    create: "무료로 내 링크 만들기", accountNote: "가입 후 고객 안내 링크와 QR을 만들 수 있어요.",
+    create: "무료 가입 후 내 링크 만들기", accountNote: "가입 후 고객 안내 링크와 QR을 만들 수 있어요.",
   },
 };
 
