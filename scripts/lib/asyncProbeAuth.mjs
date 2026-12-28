@@ -28,6 +28,7 @@ export function probeFailureMessage(result) {
   }
   if (result.reason === "wrong_probe_origin") return "Production SLA requires https://briclog.ai.";
   if (result.reason === "publishable_key_required") return "Check vars.BRICLOG_TEST_PUBLISHABLE_KEY. Only a publishable key is allowed.";
+  if (result.reason === "probe_profile_unverified") return "Existing QA account USER/FREE profile not verified. No generation was started.";
   return "Production SLA login failed. Check the existing confirmed QA account.";
 }
 
@@ -39,7 +40,7 @@ if (import.meta.main) {
   }
 }
 
-export async function probeLogin(env, makeClient) {
+export async function probeLogin(env, makeClient, request = fetch) {
   const config = checkProbeConfiguration(env);
   if (!config.ok) return config;
   const url = "https://rftuibjhyecmvewhkeel.supabase.co";
@@ -56,7 +57,20 @@ export async function probeLogin(env, makeClient) {
     });
     const {data,error}=await client.auth.signInWithPassword({email,password});
     if(error || !data?.session?.access_token || !data?.user?.email_confirmed_at ||
-       data.user.is_anonymous || data.user.email?.toLowerCase()!==email.toLowerCase())return denied;
+       !data.user.id || data.user.is_anonymous || data.user.email?.toLowerCase()!==email.toLowerCase())return denied;
+    const profileDenied = {ok:false,reason:"probe_profile_unverified"};
+    try {
+      const response = await request("https://briclog.ai/api/auth/profile?probe=read-only-v1", {
+        method:"GET", redirect:"error", cache:"no-store",
+        headers:{Authorization:`Bearer ${data.session.access_token}`},
+        signal:AbortSignal.timeout(15000),
+      });
+      if (!response.ok) return profileDenied;
+      const body = await response.json();
+      if (body?.ok !== true || body.probe !== "read-only-v1" ||
+          body.profile?.id !== data.user.id || body.profile?.role !== "USER" ||
+          body.profile?.plan !== "FREE") return profileDenied;
+    } catch { return profileDenied; }
     return {ok:true,token:data.session.access_token};
   } catch { return denied; }
 }
