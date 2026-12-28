@@ -21,6 +21,30 @@ export async function GET(request) {
     );
   }
 
+  // Dedicated QA check: read only the authenticated user's explicit raw fields.
+  // Never fall through to the normal GET's profile creation or default values.
+  if (new URL(request.url).searchParams.get("probe") === "read-only-v1") {
+    const options = { status: 403, headers: { "Cache-Control": "no-store" } };
+    try {
+      if (!auth.user.id || !auth.user.email_confirmed_at || auth.user.is_anonymous) {
+        return NextResponse.json({ ok: false }, options);
+      }
+      const { data: row, error } = await auth.supabase
+        .from("profiles").select("id, role, plan").eq("id", auth.user.id).maybeSingle();
+      const trusted = withTrustedProfileRole(row, auth.user.email);
+      if (error || row?.id !== auth.user.id || row?.role !== "USER" ||
+          row?.plan !== "FREE" || trusted?.role !== "USER") {
+        return NextResponse.json({ ok: false }, options);
+      }
+      return NextResponse.json({
+        ok: true, probe: "read-only-v1",
+        profile: { id: row.id, role: "USER", plan: "FREE" },
+      }, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return NextResponse.json({ ok: false }, options);
+    }
+  }
+
   try {
     let profile = await fetchProfile(auth.supabase, auth.user.id);
     if (!profile) {
