@@ -91,3 +91,62 @@ const sales = LANDING_FAQ_ITEMS.find(x=>x.id==="live_sales").a;
 assert.ok(sales.includes("브라우저에서만") && sales.includes("실시간 POS 연동") && sales.includes("아닙니다"));
 assert.ok(LANDING_FAQ_ITEMS.find(x=>x.id==="live_metrics").a.includes("실제 매장 방문이나 구매를 뜻하지 않습니다"));
 console.log("PASS · landing positioning, guest/owner paths, example isolation, SEO/FAQ metric boundaries and mobile rules");
+
+const homeClient = read("components/home/HomeClient.jsx", "utf8");
+// Exercise the actual guest callback bodies with synthetic React state. This
+// tests the source transition, not a live Supabase sign-in or rendered browser.
+function guestAuthState({ forceLanding = true, studio = false } = {}) {
+  const state = { user: null, forceLanding, studio, authMode: null, loginSource: "auth_modal" };
+  function getCallback(name) {
+    const start = homeClient.indexOf("const " + name + " = useCallback(");
+    const end = homeClient.indexOf(", []);", start);
+    assert.ok(start >= 0 && end > start, name);
+    const callback = homeClient.slice(start + ("const " + name + " = useCallback(").length, end);
+    return new Function("setStudio", "setAuthMode", "setForceLanding", "setLoginSource",
+      "recordSignupIntent", "recordLoginIntent", "return (" + callback + ");")(
+      v => { state.studio=v; }, v => { state.authMode=v; }, v => { state.forceLanding=v; },
+      v => { state.loginSource=v; }, () => {}, () => {});
+  }
+  return { state, openStart: getCallback("openStart"), openAuth: getCallback("openAuth"),
+    render: () => !state.user || state.forceLanding ? "landing" : state.studio ? "studio" : "operations",
+    authenticate: () => { state.user={ id:"synthetic" }; state.authMode=null; },
+    cancel: () => { state.authMode=null; } };
+}
+assert.ok(homeClient.includes("if (!user || forceLanding)"), "real render branch inspected");
+assert.ok(homeClient.includes('params.get("landing") === "1"') && homeClient.includes("setForceLanding(true)"), "explicit preview retained");
+const liveGuest = guestAuthState();
+liveGuest.openStart("live_link");
+assert.equal(liveGuest.state.authMode, "signup");
+assert.equal(liveGuest.render(), "landing", "guest sees signup until authenticated");
+liveGuest.authenticate();
+assert.equal(liveGuest.render(), "operations", "guest link signup from forced landing reaches operations after authentication");
+
+const loginGuest = guestAuthState();
+loginGuest.openAuth("login", "trend_home");
+assert.equal(loginGuest.state.loginSource, "trend_home");
+assert.equal(loginGuest.state.authMode, "login");
+loginGuest.authenticate();
+assert.equal(loginGuest.render(), "operations", "explicit guest login exits landing");
+
+const sampleGuest = guestAuthState();
+sampleGuest.openAuth("signup", "public_test");
+assert.equal(sampleGuest.state.authMode, "signup");
+sampleGuest.authenticate();
+assert.equal(sampleGuest.render(), "studio", "public sample signup preserves studio destination");
+
+const cancelled = guestAuthState();
+cancelled.openStart("live_link");
+cancelled.cancel();
+assert.equal(cancelled.render(), "landing", "cancel or failed guest authentication remains landing, not operations");
+const alreadyOrdinary = guestAuthState({forceLanding:false});
+alreadyOrdinary.openStart("live_link");
+alreadyOrdinary.authenticate();
+assert.equal(alreadyOrdinary.render(), "operations", "ordinary landing remains unchanged");
+
+// The deliberate preview callbacks and the direct auth query parsing retain
+// their existing behavior; they do not use the guest callbacks.
+assert.ok(homeClient.includes('onAuthOpen={user && forceLanding ? (_, source) => { setStudio(source === "public_test"); setForceLanding(false); } : openAuth}'));
+assert.ok(homeClient.includes("onStart={user && forceLanding ? () => { setStudio(false); setForceLanding(false); } : openStart}"));
+assert.ok(homeClient.includes('if (authParam === "login" || authParam === "signup")'));
+assert.ok(homeClient.includes('setAuthMode(authParam === "signup" ? "signup" : "login")'));
+console.log("PASS · guest auth source transitions, preview callbacks and explicit auth query preserved (synthetic)");

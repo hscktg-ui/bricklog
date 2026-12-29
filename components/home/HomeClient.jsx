@@ -265,6 +265,8 @@ export default function HomeClient({
   }, [toast.visible, toast.message, toast.type]);
 
   const openAuth = useCallback((mode, source) => {
+    // An explicit guest auth action must leave a forced landing after sign-in.
+    setForceLanding(false);
     setStudio(source === "public_test");
     if (mode !== "signup") {
       const src = source || "auth_modal";
@@ -275,6 +277,7 @@ export default function HomeClient({
   }, []);
 
   const openStart = useCallback((source) => {
+    setForceLanding(false);
     recordSignupIntent(source);
     setStudio(false);
     setAuthMode("signup");
