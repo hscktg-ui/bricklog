@@ -64,7 +64,11 @@ assert.ok(direct.includes('type="button" onClick={onStart} data-briclog-cta="sta
 assert.ok(direct.includes('t.startWithoutLinkNote') && hero.includes('Sign-up and workspace are in Korean.'));
 assert.ok(hero.indexOf('</form>') < hero.indexOf('<div className={styles.quietStartWithoutLink}>'));
 assert.ok(page.includes('<LiveLinkHero onStart={() => openSignup("live_link")}'));
-assert.ok(css.includes('.quietStartWithoutLink button{display:inline-flex;gap:8px;min-height:44px'));
+assert.ok(hero.includes('submitVisible: "링크 점검"') && hero.includes('submitVisible: "Check this link"'));
+assert.ok(hero.includes('aria-hidden="true">{t.submitVisible}</span>'));
+assert.ok(hero.includes('내 고객 링크 무료로 만들기') && hero.includes('Create my customer link · Free'));
+assert.ok(css.includes('.quietStartWithoutLink button{display:flex;gap:8px;min-height:50px') && css.includes('width:100%;color:#fff;background:#155a42'));
+assert.ok(css.includes('.quietInput input{width:0;min-width:0;flex:1') && css.includes('quietInput button:focus-visible'));
 
 assert.ok(page.includes('useState("ko")') && hero.includes("실제 문의 전송·AI 호출 없음"));
 assert.ok(!read("lib/landing/publicLinkCheck.mjs","utf8").includes("fetch("));
