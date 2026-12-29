@@ -33,6 +33,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --import ./scripts/register-alias.mjs --test components/briclogPilot.test.mjs lib/generation/localGuidePreview.test.mjs scripts/lib/asyncProbeAuth.test.mjs
+      - run: node scripts/test-live-landing.mjs
       - run: npm run test:phase-gate
         env:
           BRICLOG_RESET_QUALITY: "true"
