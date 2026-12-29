@@ -191,9 +191,9 @@
 .quietForm{margin:38px auto 0;max-width:510px;text-align:left}
 .quietInput{display:flex;align-items:center;border-bottom:1px solid #749886;gap:12px;min-height:58px}
 .quietInput:focus-within{border-color:#155a42;box-shadow:0 1px 0 #155a42}
-.quietInput input{min-width:0;flex:1;background:transparent;border:0;outline:none;padding:14px 2px;font-size:16px;line-height:1.6;color:var(--ink)}
+.quietInput input{width:0;min-width:0;flex:1;background:transparent;border:0;outline:none;padding:14px 2px;font-size:16px;line-height:1.6;color:var(--ink)}
 .quietInput input::placeholder{color:#65716b}
-.quietInput button{flex:none;display:grid;place-items:center;width:48px;height:48px;font-size:28px;line-height:1;color:#155a42;border-radius:50%;transition:background .15s}
+.quietInput button{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px;min-height:48px;padding:0 9px;font-size:13px;font-weight:650;line-height:1.25;color:#155a42;border-radius:8px;white-space:nowrap;transition:background .15s}
 .quietInput button:hover{background:#e3eee7}
 .quietNote,.quietLoading{font-size:12px;line-height:1.65;color:var(--muted);margin:13px 0 0}
 .quietLoading{margin-top:34px;text-align:center}
@@ -222,7 +222,7 @@
 
 .quietCenter h1{font-weight:760}
 .quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:clamp(43px,8vw,110px);font-weight:820;letter-spacing:-.072em;line-height:1.02;white-space:nowrap}
-.quietScreen .quietCenter{width:min(100%,900px)}
+.quietScreen .quietCenter{width:min(100%,900px);min-width:0}
 .quietScreen[lang=en] .quietResult h1{font-size:clamp(36px,5.5vw,76px);line-height:1.06;letter-spacing:-.06em;word-break:normal}
 @media(max-width:760px){.quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:clamp(43px,12vw,88px)}.quietScreen[lang=en] .quietResult h1{font-size:clamp(32px,9vw,55px)}}
 @media(max-width:350px){.quietScreen .quietCenter h1,.loadingHero .quietCenter[lang=en] h1{font-size:40px}}
@@ -250,8 +250,9 @@
 .quietResult .quietKicker{margin-bottom:9px}
 @media(max-width:760px){.quietResult .quietBack{margin-bottom:10px}.quietResult .quietHost{margin-bottom:13px}.checkEvidence{padding:12px 0}.checkEvidence p{font-size:13px;line-height:1.55;margin-top:6px}.quietResult .quietDisclaimer{margin:12px 0 14px}.quietResult .quietAccountNote{margin-top:7px}}
 
-/* Direct first-time entry does not compete with the primary Link Check form. */
-.quietStartWithoutLink{max-width:510px;margin:6px auto 0;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
-.quietStartWithoutLink button{display:inline-flex;gap:8px;min-height:44px;align-items:center;max-width:100%;color:var(--green);font-size:13px;font-weight:650;text-align:left;text-decoration:underline;text-underline-offset:3px;line-height:1.45;padding:7px 2px}
-.quietStartWithoutLink button:hover{color:#0c4832}
+/* Give new visitors an explicit start while retaining the existing-link format check. */
+.quietStartWithoutLink{max-width:510px;margin:20px auto 0;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px}
+.quietStartWithoutLink button{display:flex;gap:8px;min-height:50px;align-items:center;justify-content:center;width:100%;color:#fff;background:#155a42;border-radius:8px;font-size:15px;font-weight:700;text-align:center;line-height:1.45;padding:10px 12px}
+.quietStartWithoutLink button:hover{background:#0c4832}
+.quietStartWithoutLink button:focus-visible,.quietInput button:focus-visible{outline:2px solid #155a42;outline-offset:3px}
 .quietStartWithoutLink small{font-size:12px;color:var(--muted);line-height:1.5}
