@@ -39,7 +39,7 @@ export default function SeoDiscoverabilityHero({
     })
     .slice(0, 10);
   return (
-    <section id="briclog-seo-intro" className="sr-only" aria-label="브릭로그 서비스 소개">
+    <section id="briclog-seo-intro" className="sr-only" inert aria-label="브릭로그 서비스 소개">
       <h2>{BRAND_META_TITLE_KO} — 고객 링크·QR·유입 분석</h2>
       <p>{BRAND_META_DESCRIPTION}</p>
       <p>한 번 만든 링크, 계속 쌓이는 결과. 주소와 QR은 그대로, 고객 안내만 새롭게.</p>

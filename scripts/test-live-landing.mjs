@@ -80,6 +80,8 @@ assert.ok(BRAND_META_DESCRIPTION.includes("문의 접수"));
 assert.ok(BRAND_LATEST_UPDATE.headline.includes("주간 분석"));
 assert.ok(seo.includes("실제 매장 방문이나 구매와 구분"));
 assert.ok(seo.includes("한 번 만든 링크, 계속 쌓이는 결과."));
+// The duplicated, visually hidden SEO block must not trap keyboard focus.
+assert.match(seo, /<section\b[^>]*id="briclog-seo-intro"[^>]*\binert\b/);
 assert.ok(hero.includes("quietScreen") && hero.includes('window.location.hash = "quick-result"'));
 const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
 assert.ok(!header.includes(">AI 트렌드<") && page.includes("AI 도구 디렉터리 보기"));
