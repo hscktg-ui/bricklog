@@ -13,7 +13,7 @@ import { GUIDE_PAGES } from "@/lib/seo/guidePages";
 
 export const metadata = buildLegalPageMetadata({
   title: `자주 묻는 질문 · ${BRAND_META_TITLE}`,
-  description: `${BRAND_META_DESCRIPTION} 요금·채널·무료 테스트·자료조사·발행 준비도 FAQ.`,
+  description: "브릭로그 고객 링크와 QR 사용법, 조회·지도 클릭·문의 집계 기준, 가입 전 체험 범위와 요금에 관한 답변을 확인하세요.",
   path: "/help",
 });
 
