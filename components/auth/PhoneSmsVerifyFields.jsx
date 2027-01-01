@@ -36,6 +36,7 @@ function maskPhone(display) {
  *   onPhoneChange: (v: string) => void,
  *   disabled?: boolean,
  *   purpose?: 'signup' | 'verify',
+ *   required?: boolean,
  *   onVerified?: (payload: { verificationId: string, phone: string }) => void,
  *   onToast?: (msg: string, type?: string) => void,
  *   onAvailabilityChange?: (payload: { registered: boolean, message: string, checking: boolean }) => void,
@@ -47,6 +48,7 @@ export default function PhoneSmsVerifyFields({
   onPhoneChange,
   disabled = false,
   purpose = "signup",
+  required = purpose === "signup",
   excludeUserId = null,
   onVerified,
   onToast,
@@ -328,7 +330,7 @@ export default function PhoneSmsVerifyFields({
   return (
     <div className="space-y-2">
       <label className="block text-[13px] font-semibold text-[#191F28] sm:text-[11px]">
-        휴대폰 번호 {purpose === "signup" ? "*" : ""}
+        휴대폰 번호 {required ? "*" : ""}
       </label>
       <p className="text-[12px] leading-relaxed text-[#4E5968] sm:text-[11px]">
         인증 문자는 <strong className="text-[#4E5968]">브릭로그 회사 발신번호</strong>
@@ -339,7 +341,7 @@ export default function PhoneSmsVerifyFields({
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           type="tel"
-          required={purpose === "signup"}
+          required={required}
           autoComplete="tel"
           aria-label="휴대폰 번호"
           disabled={disabled || verified}

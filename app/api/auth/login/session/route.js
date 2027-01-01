@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 
 const RATE_LIMIT_MSG = "요청이 많습니다. 잠시 후 다시 시도해 주세요.";
 
-/** 이메일·비밀번호 로그인 — 미확인 계정 자동 활성화 포함 */
+/** 이메일·비밀번호 로그인 후 회원 정보 복구 */
 export async function POST(request) {
   const ip = getClientIp(request);
   const limit = checkRateLimit(`auth-login-session:${ip}`, {

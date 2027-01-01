@@ -1,6 +1,7 @@
 /**
  * 가입 전 브랜드 테스트 스모크
  * - API_ONLY=1: /api/public/brand-test 직접 호출
+ * - API_ONLY=1 REQUIRE_LIVE=1: 직접 입력한 주제에서 실제 생성만 통과
  * - 기본(Playwright): 랜딩 폼 → 생성 → 미리보기 또는 게이트 메시지
  *
  * Run: npm run test:public-brand-test
@@ -17,6 +18,7 @@ const BASE = (process.env.BASE_URL || "http://localhost:3005").replace(/\/$/, ""
 const OUT = join(root, "config", "public-brand-test-report.json");
 const SLA_MS = Number(process.env.PUBLIC_TEST_SMOKE_SLA_MS) || 90_000;
 const API_ONLY = process.env.API_ONLY === "1";
+const REQUIRE_LIVE = process.env.REQUIRE_LIVE === "1";
 
 const DEFAULT_SAMPLE = getDefaultPublicTestSample();
 const SAMPLE = {
@@ -110,6 +112,17 @@ async function runApiSmoke() {
     console.log(JSON.stringify(report, null, 2));
     console.error("FAIL: quota exceeded");
     process.exit(1);
+  }
+
+  if (REQUIRE_LIVE && (!res.ok || !body?.ok || body.source !== "generated" ||
+      body.llmGenerated !== true || body.instant || body.demoFallback ||
+      body.withheld || !body.preview?.title)) {
+    report.status = "live_failed";
+    report.gateFail = Boolean(body?.withheld);
+    writeReport(report);
+    console.error("FAIL: no live custom preview", report.elapsedMs, "ms");
+    process.exitCode = 1;
+    return;
   }
 
   if (body?.ok && body?.preview?.title) {
@@ -230,6 +243,9 @@ async function runUiSmoke() {
 
 async function main() {
   loadEnvLocal();
+  if (REQUIRE_LIVE && (!API_ONLY || !process.env.PUBLIC_TEST_TOPIC?.trim())) {
+    throw new Error("A live check requires API_ONLY=1 and a custom PUBLIC_TEST_TOPIC");
+  }
   if (API_ONLY) {
     await runApiSmoke();
     return;

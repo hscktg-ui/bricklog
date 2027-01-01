@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { qualityWindow } from "@/lib/admin/dashboardWindows";
 import { StatCard } from "@/components/admin/AdminCharts";
 
 /**
- * @param {{ snapshot?: import("@/lib/admin/productOverviewSnapshot").ReturnType<typeof import("@/lib/admin/productOverviewSnapshot").getProductOverviewSnapshot> | null, publicTest?: object }} props
+ * @param {{ snapshot?: import("@/lib/admin/productOverviewSnapshot").ReturnType<typeof import("@/lib/admin/productOverviewSnapshot").getProductOverviewSnapshot> | null, publicTest?: object, qualityOps?: object | null }} props
  */
-export default function AdminProductOverviewPanel({ snapshot, publicTest = {} }) {
+export default function AdminProductOverviewPanel({ snapshot, publicTest = {}, qualityOps }) {
   if (!snapshot) {
     return (
       <section className="rounded-2xl border border-[#E8EBED] bg-white p-5">
@@ -15,7 +16,9 @@ export default function AdminProductOverviewPanel({ snapshot, publicTest = {} })
     );
   }
 
-  const { product, seo, assistant, quality } = snapshot;
+  const { product, seo, assistant } = snapshot;
+  const readiness = qualityWindow(qualityOps?.readiness);
+  const batch = qualityWindow(qualityOps?.crossChannel);
   const ver = seo.verification || {};
   const verOk = ver.google && ver.naver;
 
@@ -64,7 +67,8 @@ export default function AdminProductOverviewPanel({ snapshot, publicTest = {} })
         />
         <StatCard
           label="품질 준비도"
-          value={quality.readinessScore ?? "—"}
+          value={readiness.current?.total ?? "—"}
+          hint={readiness.label}
           small
         />
       </div>
@@ -113,7 +117,7 @@ export default function AdminProductOverviewPanel({ snapshot, publicTest = {} })
         </div>
 
         <div className="rounded-xl border border-[#E8EBED] p-4">
-          <h3 className="text-[14px] font-bold">품질 KPI · 채널 배치</h3>
+          <h3 className="text-[14px] font-bold">품질 평가 배점 · 채널 검사</h3>
           <div className="mt-3 flex flex-wrap gap-2">
             {(product.kpis || []).map((k) => (
               <span
@@ -124,15 +128,16 @@ export default function AdminProductOverviewPanel({ snapshot, publicTest = {} })
               </span>
             ))}
           </div>
-          {quality.crossChannelBatch ? (
+          <p className="mt-3 text-[12px] text-[#4E5968]">채널 검사 · {batch.label}</p>
+          {batch.current ? (
             <div className="mt-3 space-y-2">
               <p className="text-[12px] text-[#4E5968]">
-                cross-channel — {quality.crossChannelBatch.passRate ?? "—"}% (
-                {quality.crossChannelBatch.pass ?? "—"}/{quality.crossChannelBatch.total ?? "—"})
+                전체 통과율 {batch.current.passRate ?? "—"}% (
+                {batch.current.pass ?? "—"}/{batch.current.total ?? "—"})
               </p>
-              {quality.crossChannelBatch.byChannel ? (
+              {batch.current.byChannel ? (
                 <div className="flex flex-wrap gap-2 text-[11px] text-[#4E5968]">
-                  {Object.entries(quality.crossChannelBatch.byChannel).map(([ch, d]) => (
+                  {Object.entries(batch.current.byChannel).map(([ch, d]) => (
                     <span
                       key={ch}
                       className="rounded-full bg-[#F2F4F6] px-2 py-0.5"
@@ -145,7 +150,7 @@ export default function AdminProductOverviewPanel({ snapshot, publicTest = {} })
             </div>
           ) : (
             <p className="mt-3 text-[12px] text-[#8B95A1]">
-              cross-channel 배치 요약 없음 (artifacts/cross-channel-batch)
+              현재 통과율 미확인 · 이전 결과는 콘텐츠 품질에서 확인하세요.
             </p>
           )}
           <ul className="mt-3 space-y-1 text-[12px] text-[#4E5968]">

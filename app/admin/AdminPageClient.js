@@ -622,6 +622,7 @@ export default function AdminPageClient() {
             />
             <AdminProductOverviewPanel
               snapshot={productOverview}
+              qualityOps={qualityOps}
               publicTest={stats?.dashboard?.publicBrandTest || {}}
             />
           </>
