@@ -8,6 +8,7 @@ import { validateEmailFormat } from "../lib/auth/emailFormat.js";
 
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const source = [
+  "lib/auth/ensureAccountProfile.js",
   "lib/auth/completeAuthSessionServer.js",
   "lib/auth/signupRegisterServer.js",
   "app/api/auth/signup/register/route.js",
@@ -37,12 +38,24 @@ async function register(flags = {}) {
       call("precheck");
       return { ok: !flags.down, registered: !!flags.duplicate };
     },
-    createServiceSupabase: () => ({ auth: { admin: {
+    createServiceSupabase: () => ({
+      from: table => ({
+        upsert: async (row, options) => {
+          call("profile");
+          assert.equal(table, "profiles");
+          assert.equal(row.id, "created");
+          assert.equal(row.email, body.email);
+          assert.equal(options.onConflict, "id");
+          assert.equal(options.ignoreDuplicates, true);
+          return {error:null};
+        }
+      }),
+      auth: { admin: {
       createUser: async ({ email }) => {
         call("create");
         if (flags.crash) throw Error("mock registration failure");
         if (flags.race) return { error: { message: "email already registered" } };
-        return { data: { user: { id: "created", email } } };
+        return { data: { user: { id: "created", email, email_confirmed_at: "2026-12-25T00:00:00Z" } } };
       },
     } } }),
     process: { env: { NEXT_PUBLIC_SUPABASE_URL: "fixture", NEXT_PUBLIC_SUPABASE_ANON_KEY: "fixture" } },
@@ -74,7 +87,7 @@ async function register(flags = {}) {
   return { result, calls, ...data };
 }
 const good = await register();
-assert.deepEqual(good.calls, ["precheck", "create", "authenticate"]);
+assert.deepEqual(good.calls, ["precheck", "create", "profile", "authenticate"]);
 assert.equal(good.outcome, "session_issued");
 assert.equal(good.result.userId, "created");
 assert.equal(good.result.session.access_token, "fixture-access");
