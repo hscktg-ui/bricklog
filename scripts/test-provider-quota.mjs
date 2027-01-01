@@ -86,3 +86,57 @@ assert.match(notice,/잔액/);
 assert.equal(busy,false);
 assert.equal(active.current,null);
 console.log("PASS: quota classification (5 legacy + 6 code-only + 8 ordinary), SDK credit one attempt (7 fixtures), RPM retry/recovery and ordinary terminal error, one request out of 30 on empty credit");
+
+/* Run the operator client against synthetic research, start, run and poll
+ * responses. Keep the editor's soft research fallback out of live checks. */
+const runner = read("lib/generation/operatorBatch.js");
+const runWith = new AsyncFunction(
+  "fetchWithAuth", "applyV2AxisResearch", "mergeWorkspaceBrandIntoInput",
+  "slimBlogApiPayload", "applySimpleWorkspaceDefaults", "getAsyncBlogPollDeadlineMs",
+  "getAsyncRunAwaitTimeoutMs", "getDefaultAsyncPollIntervalMs",
+  runner.slice(runner.indexOf("const messages =")).replace("export async", "async") +
+    "\nreturn runProductionBlog;"
+);
+const synthetic = { brandName:"봄", region:"서울", industry:"서점", topic:"매장 안내" };
+const identity = value => value;
+async function testRun({ research, response, poll, expected, skipped = false }) {
+  const paths = [];
+  const execute = await runWith(async path => {
+    paths.push(path);
+    if (path.endsWith("/research")) return {ok:true, research};
+    if (path.endsWith("/start")) return {ok:true, jobId:"job"};
+    if (path.endsWith("/run")) {
+      if (response instanceof Error) throw response;
+      return response;
+    }
+    return poll;
+  }, async ({generateResearchAsync}) => {
+    if (!skipped) {
+      // The editor catches failures and can proceed with context-only input.
+      try { await generateResearchAsync({}); } catch {}
+    }
+    return {ok:true};
+  }, identity, identity, identity, () => 250, () => 250, () => 1);
+  if (expected) await assert.rejects(execute(synthetic), {code:expected});
+  else assert.equal((await execute(synthetic)).pack.sections.length, 1);
+  return paths;
+}
+for (const researchResult of [
+  {}, {mode:"sla_budget_contextual"}, {mode:"offline_fallback"}, {mode:"insufficient"},
+  {mode:"llm_synthesis",v2Axis:{insufficient:true}},
+]) {
+  assert.deepEqual(await testRun({research:researchResult,expected:"research_failed"}), ["/api/content/research"]);
+}
+assert.deepEqual(await testRun({skipped:true, expected:"research_failed"}), []);
+const research = {mode:"llm_synthesis"};
+for (const [mode,expected] of [["openai_rate_limit","rate_limit"],["openai_quota_exceeded","provider_limit"]]) {
+  const failed = {ok:false,withheld:true,mode};
+  const payload = {status:"failed",ok:false,mode:"async_job",result:failed};
+  for (const sample of [
+    {response:failed},
+    {response:{status:"running"},poll:payload},
+    {response:Object.assign(new Error("withheld"),{status:503,payload})}
+  ]) await testRun({research,...sample,expected});
+}
+assert.equal((await testRun({research,response:{ok:true,blogContent:{sections:[{body:"검사용"}]}}})).length,3);
+console.log("PASS: 6 missing or degraded research cases stop before generation, 6 throttle and quota cases, 1 normal generation");

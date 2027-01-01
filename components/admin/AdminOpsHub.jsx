@@ -101,9 +101,17 @@ function LiveStatsBar({ live, onRefresh, refreshing }) {
       </p>
       {live.profilesVsAuthGap != null && live.profilesVsAuthGap > 0 && (
         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-          auth.users({live.authUsersTotal})와 profiles({live.totalUsers}) 차이{" "}
-          {live.profilesVsAuthGap}건 — schema-v7 트리거·프로필 생성 오류를
-          확인하세요. <code className="text-[10px]">npm run probe:member-counts</code>
+          인증 계정 {live.authUsersTotal}개 중 프로필이 없는 계정 {live.profilesVsAuthGap}개
+          {live.missingProfiles &&
+            Object.values(live.missingProfiles).reduce((n, v) => n + v, 0) === live.profilesVsAuthGap ? (
+            <>
+              <br />
+              인증 대기 {live.missingProfiles.unconfirmed}개 · 인증 후 첫 로그인 전 {live.missingProfiles.awaitingLogin}개
+              {" "}· 로그인 후 프로필 누락 {live.missingProfiles.signedIn}개
+              {live.missingProfiles.other > 0 && ` · 기타 ${live.missingProfiles.other}개`}
+              {live.missingProfiles.signedIn > 0 && " · 로그인 후 누락된 계정의 저장 기록을 확인하세요."}
+            </>
+          ) : " · 세부 분류를 확인할 수 없습니다. 새로고침해 주세요."}
         </p>
       )}
       {live.onlineUsers?.length > 0 && (

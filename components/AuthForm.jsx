@@ -191,7 +191,7 @@ export default function AuthForm({
   }, []);
 
   const runEmailAvailabilityCheck = useCallback(
-    async (value) => {
+    async (value, signal) => {
       const trimmed = value.trim();
       if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
         setEmailRegistered(false);
@@ -206,9 +206,11 @@ export default function AuthForm({
       setEmailChecking(true);
       try {
         const res = await fetch(
-          `/api/auth/check-email?email=${encodeURIComponent(trimmed)}`
+          `/api/auth/check-email?email=${encodeURIComponent(trimmed)}`,
+          { signal }
         );
         const data = await res.json().catch(() => ({}));
+        if (signal.aborted) return;
         if (!data.ok) {
           setEmailRegistered(false);
           setEmailCheckMsg(
@@ -220,10 +222,11 @@ export default function AuthForm({
         setEmailCheckMsg(data.userMessage || "");
         lastCheckedEmailRef.current = trimmed.toLowerCase();
       } catch {
+        if (signal.aborted) return;
         setEmailRegistered(false);
         setEmailCheckMsg("");
       } finally {
-        setEmailChecking(false);
+        if (!signal.aborted) setEmailChecking(false);
       }
     },
     []
@@ -238,11 +241,15 @@ export default function AuthForm({
       setEmailCheckMsg("");
       lastCheckedEmailRef.current = "";
     }
-    clearTimeout(emailCheckTimer.current);
+    const controller = new AbortController();
+    setEmailChecking(false);
     emailCheckTimer.current = setTimeout(() => {
-      runEmailAvailabilityCheck(email);
+      runEmailAvailabilityCheck(email, controller.signal);
     }, EMAIL_CHECK_DEBOUNCE_MS);
-    return () => clearTimeout(emailCheckTimer.current);
+    return () => {
+      clearTimeout(emailCheckTimer.current);
+      controller.abort();
+    };
   }, [email, mode, runEmailAvailabilityCheck]);
 
   const finalizeAuthenticatedSession = useCallback(
@@ -399,7 +406,7 @@ export default function AuthForm({
           return;
         }
 
-        if (emailRegistered) {
+        if (emailRegistered && lastCheckedEmailRef.current === email.trim().toLowerCase()) {
           redirectToLoginForExistingEmail(
             "이미 가입된 이메일입니다. 로그인 탭에서 기존 비밀번호를 입력해 주세요. 비밀번호를 잊으셨다면 비밀번호 찾기를 이용해 주세요."
           );
@@ -474,7 +481,7 @@ export default function AuthForm({
           onToast?.(
             regData.userMessage ||
               "가입되었습니다. 로그인 화면에서 같은 이메일·비밀번호로 로그인해 주세요.",
-            "success"
+            regData.profilePending || regData.phonePending ? "error" : "success"
           );
           setMode(MODES.login);
           return;
@@ -563,7 +570,10 @@ export default function AuthForm({
           password,
         })
       : "";
-  const signupSubmitDisabled = isSignupSubmitLocked({ loading, signupLimited });
+  const signupSubmitDisabled = isSignupSubmitLocked({
+    loading,
+    signupLimited: mode === MODES.signup && signupLimited,
+  });
 
   const signupSubmitLabel = (() => {
     if (loading) return "처리 중…";
@@ -745,6 +755,7 @@ export default function AuthForm({
         {mode === MODES.signup && !phoneOptional ? (
           <PhoneSmsVerifyFields
             purpose="signup"
+            required
             phone={signupPhone}
             onPhoneChange={handleSignupPhoneChange}
             disabled={loading}
@@ -831,6 +842,7 @@ export default function AuthForm({
               <div className="mt-3 border-t border-[#E8EBED] pt-3">
                 <PhoneSmsVerifyFields
                   purpose="signup"
+                  required={false}
                   phone={signupPhone}
                   onPhoneChange={handleSignupPhoneChange}
                   disabled={loading}

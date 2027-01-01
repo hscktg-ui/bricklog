@@ -1,6 +1,7 @@
 /**
  * 가입 버튼 차단 사유 — disabled 대신 토스트 회귀
  */
+import { readFileSync } from "node:fs";
 import {
   isSignupSubmitLocked,
   resolveSignupBlockReason,
@@ -40,6 +41,15 @@ assert(
   "missing terms does not lock button html",
   !isSignupSubmitLocked({ loading: false, signupLimited: false })
 );
+
+// Native validation runs before onSubmit, even for inputs inside closed details.
+const form = readFileSync(new URL("../components/AuthForm.jsx", import.meta.url), "utf8");
+const sms = readFileSync(new URL("../components/auth/PhoneSmsVerifyFields.jsx", import.meta.url), "utf8");
+const optionalPanel = form.match(/<details[^>]*>[\s\S]*?<PhoneSmsVerifyFields\b[^>]*\/>/)?.[0];
+assert("optional phone cannot prevent email signup", /\brequired=\{false\}/.test(optionalPanel));
+assert("required mode keeps phone validation", /!phoneOptional \? \(\s*<PhoneSmsVerifyFields\b[^>]*\brequired\s/.test(form));
+assert("tel input follows the caller's requirement", /type="tel"[^>]*\brequired=\{required\}/.test(sms));
+assert("signup pause does not lock login or reset", /signupLimited:\s*mode === MODES.signup && signupLimited/.test(form));
 
 if (failed > 0) {
   console.error(`\n${failed} assertion(s) failed`);

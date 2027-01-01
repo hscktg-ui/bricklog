@@ -12,7 +12,7 @@ function pct(value) {
 
 function FunnelBar({ label, value, max, hint }) {
   const width =
-    max > 0 && value != null ? Math.max(4, Math.round((value / max) * 100)) : 0;
+    max > 0 && value != null ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-[12px]">
@@ -57,12 +57,12 @@ function PeriodBlock({ title, data, dense = false }) {
           }
         />
         <FunnelBar
-          label="가입 모달"
+          label="가입 창 열림"
           value={data.funnel?.modalOpen}
           max={max}
           hint={
             data.rates?.intentToModalPct != null
-              ? `(${pct(data.rates.intentToModalPct)} CTA)`
+              ? `(클릭 세션 중 ${pct(data.rates.intentToModalPct)})`
               : null
           }
         />
@@ -74,7 +74,7 @@ function PeriodBlock({ title, data, dense = false }) {
               max={max}
               hint={
                 data.rates?.modalToSubmitPct != null
-                  ? `(${pct(data.rates.modalToSubmitPct)} modal)`
+                  ? `(열린 세션 중 ${pct(data.rates.modalToSubmitPct)})`
                   : null
               }
             />
@@ -103,9 +103,18 @@ function PeriodBlock({ title, data, dense = false }) {
         )}
       </div>
 
+      {!dense && data.sessions && (
+        <p className="mt-3 text-[12px] text-[#4E5968]">
+          클릭 {data.sessions.clicked}세션 중 창 열림 {data.sessions.clickedAndOpened}세션
+          {" "}· 클릭 기록 없이 열림 {data.sessions.openedWithoutClick}세션
+        </p>
+      )}
+      {(data.truncated || data.errors?.length > 0) && (
+        <p className="mt-2 text-xs text-amber-900">일부 기록을 조회하지 못해 수치가 불완전합니다.</p>
+      )}
       <div className={`mt-4 grid gap-2 ${dense ? "grid-cols-2" : "sm:grid-cols-2"}`}>
         <p className="rounded-lg bg-[var(--admin-paper,#f7faf8)] px-3 py-2 text-[11px] text-[var(--admin-muted,#5a6b62)]">
-          CTA→가입{" "}
+          클릭 세션 중 가입 완료{" "}
           <strong className="text-[var(--admin-ink,#0f1a14)]">
             {pct(data.rates?.intentToSignupPct)}
           </strong>
@@ -175,7 +184,7 @@ export default function AdminSignupFunnelPanel({ funnel, compact = false }) {
       </div>
       {funnel.last7d?.incompleteProfiles > 0 && (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
-          프로필 미완료 {funnel.last7d.incompleteProfiles}명 — 닉네임·추가 정보 단계 이탈 가능
+          전체 회원 중 추가 정보 미완료 {funnel.last7d.incompleteProfiles}명 · 프로필이 생성된 회원 기준
         </p>
       )}
       {funnel.hints?.length > 0 && (
